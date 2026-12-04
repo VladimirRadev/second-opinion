@@ -10,6 +10,7 @@ test('detects claims, asks, payment and pressure signals', () => {
     ['claim_family', 'pressure_secret', 'threat'])
   assert.ok(detectSignals('they want me to buy Google Play gift cards').has('pay_giftcard'))
   assert.ok(detectSignals('they told me to install AnyDesk').has('asked_remote'))
+  assert.ok(detectSignals('Amazon called about an order on my account').has('claim_tech'))
   assert.ok(detectSignals('move my savings to a safe account').has('safe_account'))
   assert.ok(detectSignals('a courier will pick up the cash tonight').has('pay_cash_courier'))
 })

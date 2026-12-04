@@ -1,0 +1,171 @@
+// Deterministic dialogue engine: decides WHAT to say each turn. The language model only phrases it.
+import { redact } from './redact.js'
+import { detectSignals, assess, GENERIC, CALLER_ID_NOTE, PAYMENT } from './patterns.js'
+
+const YES = /^\s*(?:yes|yeah|yep|yup|they did|he did|she did|correct|right|uh-huh|sure|i think so|exactly)\b/i
+const NO = /^\s*(?:no|nope|nah|they didn'?t|he didn'?t|she didn'?t|not really|i don'?t think so|never)\b/i
+const END = /\b(?:bye|goodbye|that'?s all|that'?s it|nothing else|i'?m done|no,? thanks?(?: you)?)\b/i
+const ACKS = ['Okay.', 'I see.', 'Thanks, that helps.', 'Got it.']
+const CLOSING = 'Is there anything else about that call you want to check?'
+const SENSITIVE_LEAD = "Please don't read me any codes or card numbers. I don't need them, and no one else does either."
+const DANGER_LEAD = 'If anyone is in danger, hang up and call your local emergency number now.'
+const PROTECT = {
+  asked_code: "Stop there: please don't share that code with anyone.",
+  asked_card: "Please don't give your card details to anyone who called you.",
+  asked_remote: "Please don't install anything they asked for.",
+  safe_account: "Please don't move or send any money yet.",
+  pay_giftcard: "Please don't send any money yet.",
+  pay_cash_courier: "Please don't send any money yet.",
+}
+const OPENING = {
+  likely_scam: (a) => `This has the signs of a scam: ${a.pattern.name}.`,
+  suspicious: (a) => `I can't be sure yet, but this looks suspicious: it could be ${a.pattern.name}.`,
+  no_clear_signs: () => "I don't hear the usual scam signs, but I can't confirm it's genuine.",
+}
+const STEP_PREFIX = { likely_scam: "Here's what to do:", suspicious: 'To be safe:', no_clear_signs: 'To be sure, check it yourself:' }
+
+const norm = (s) => s.toLowerCase().replace(/[^a-z ]/g, '')
+
+export class Dialogue {
+  constructor() {
+    this.history = []
+    this.nudges = 0
+    this.last = null
+    this.lastAdvice = null
+    this.stepPending = null
+    this.resetRound()
+  }
+
+  resetRound() {
+    this.phase = 'listen'
+    this.signals = new Set()
+    this.answeredNo = new Set()
+    this.asked = new Set()
+    this.warned = new Set()
+    this.pending = null
+    this.followUps = 0
+    this.assessment = null
+  }
+
+  turn(raw) {
+    const text = redact(raw)
+    const sig = detectSignals(text)
+    this.nudges = 0
+    this.history.push({ role: 'user', content: text })
+    const leads = []
+    if (text !== String(raw ?? '')) leads.push(SENSITIVE_LEAD)
+    if (sig.has('danger')) leads.push(DANGER_LEAD)
+
+    if (END.test(text) || (this.phase === 'wrap' && NO.test(text) && !sig.size)) return this.#reply(this.#goodbye(), leads)
+    if (this.phase === 'wrap' && [...sig].some((s) => s.startsWith('claim_') && !this.signals.has(s))) {
+      this.resetRound(); this.stepPending = null
+    }
+    if (this.pending?.yesNo && YES.test(text)) sig.add(this.pending.signal)
+    else if (this.pending?.yesNo && NO.test(text)) this.answeredNo.add(this.pending.signal)
+    this.pending = null
+    for (const s of sig) this.signals.add(s)
+
+    const a = (this.assessment = assess(this.signals))
+    if (!this.signals.has('already_shared')) {
+      for (const s of Object.keys(PROTECT)) if (this.signals.has(s) && !this.warned.has(s)) {
+        this.warned.add(s); if (!leads.includes(PROTECT[s])) leads.push(PROTECT[s])
+      }
+    }
+
+    let r
+    if (this.phase === 'wrap') r = sig.has('already_shared') ? this.#verdict(a) : this.#comment(a, sig)
+    else {
+      const q = this.#nextQuestion(a)
+      const ready = a.decisive || this.signals.has('already_shared') || sig.has('ask_verdict') || this.followUps >= 3 || (this.followUps >= 1 && !q)
+      r = ready || !q ? this.#verdict(a) : this.#probe(q)
+    }
+    if (this.stepPending && r.kind !== 'verdict' && !r.say.includes(this.stepPending)) {
+      r.say = r.say.replace(CLOSING, `The most important part: ${this.stepPending} ${CLOSING}`)
+      r.brief.points.splice(-1, 0, `Repeat the safe step they did not hear: ${this.stepPending}`)
+    }
+    this.stepPending = null
+    return this.#reply(r, leads)
+  }
+
+  // The caller barged in: keep only what they heard, and remember a safe step they missed.
+  interrupted(heard) {
+    const entry = this.history.findLast((h) => h.role === 'assistant')
+    if (!entry) return
+    const spoken = entry.content
+    entry.content = String(heard ?? '')
+    const step = this.last?.step
+    if (step && !norm(entry.content).includes(norm(step).slice(0, 40)) && entry.content.length < 0.85 * spoken.length) this.stepPending = step
+  }
+
+  // What was actually spoken this turn (the model's wording), for the history.
+  spoken(text) {
+    const entry = this.history.findLast((h) => h.role === 'assistant')
+    if (entry) entry.content = text
+  }
+
+  nudge() {
+    this.nudges += 1
+    if (this.nudges === 1) return this.#reply({ kind: 'nudge', say: 'Are you still there? Take your time.', brief: brief('nudge', ['Gently ask if they are still there.']) })
+    return this.#reply({ kind: 'goodbye', end: true, say: "I'll let you go now. Remember: you can always hang up and call back on a number you trust. Goodbye.", brief: brief('goodbye', []) })
+  }
+
+  timeUp() {
+    const step = this.stepPending ?? (this.phase === 'wrap' ? null : (this.assessment?.step ?? GENERIC.step))
+    return this.#reply({ kind: 'goodbye', end: true, say: `${step ? `We're out of time, so the most important part: ${step} ` : ''}Thank you for calling Second Opinion. Goodbye.`, brief: brief('goodbye', []) })
+  }
+
+  repeat() {
+    const src = this.lastAdvice ?? this.last
+    return this.#reply({ kind: 'repeat', say: src?.say ?? 'Tell me about the call you just had.', step: src?.step, brief: brief('repeat', []) }, [], false)
+  }
+
+  #nextQuestion(a) {
+    const list = a.pattern === GENERIC ? GENERIC.questions : a.pattern.questions
+    const known = (q) => {
+      if (q.signal === 'claim') return a.claims.length > 0
+      if (q.signal === 'payment') return PAYMENT.some((s) => this.signals.has(s))
+      if (q.signal === 'ask') return ['asked_code', 'asked_card', 'asked_remote', 'fee', 'safe_account', ...PAYMENT].some((s) => this.signals.has(s))
+      return this.signals.has(q.signal) || this.answeredNo.has(q.signal)
+    }
+    return list.find((q) => !this.asked.has(q.ask) && !known(q))
+  }
+
+  #probe(q) {
+    this.asked.add(q.ask); this.pending = q; this.followUps += 1
+    const ack = this.followUps === 1 && this.history.length <= 1 ? '' : `${ACKS[this.followUps % ACKS.length]} `
+    return { kind: 'probe', say: `${ack}${q.ask}`, brief: brief('probe', ['Briefly acknowledge what the caller just said, in a few words.', `Then ask exactly one question: "${q.ask}"`]) }
+  }
+
+  #verdict(a) {
+    this.phase = 'wrap'
+    const opening = OPENING[a.verdict](a)
+    const shared = this.signals.has('already_shared') && a.verdict !== 'no_clear_signs'
+    const why = a.verdict === 'no_clear_signs' ? '' : `${a.reason}${this.signals.has('caller_id_trusted') ? ` ${CALLER_ID_NOTE}` : ''}`
+    const action = shared ? `Because you already did, act now: ${a.aftercare}` : `${STEP_PREFIX[a.verdict]} ${a.step}`
+    const say = [opening, why, action, CLOSING].filter(Boolean).join(' ')
+    const r = { kind: 'verdict', verdict: a.verdict, pattern: a.pattern.id, step: shared ? a.aftercare : a.step, say,
+      brief: brief('verdict', [`Verdict: ${opening}`, why && `Reason: ${why}`, `${shared ? 'Urgent steps' : 'Next safe step'}: ${shared ? a.aftercare : a.step}`, `Then ask: "${CLOSING}"`].filter(Boolean)) }
+    this.lastAdvice = r
+    return r
+  }
+
+  #comment(a, sig) {
+    const note = sig.has('caller_id_trusted') ? CALLER_ID_NOTE
+      : a.pattern.id === 'family' ? 'Even a voice you know can be copied from a short clip on the internet.'
+        : `I understand. ${a.reason}`
+    return { kind: 'comment', say: `${note} ${CLOSING}`, brief: brief('comment', ['Answer their remark in one short sentence, consistent with the verdict already given.', `Key fact: ${note}`, `Then ask: "${CLOSING}"`]) }
+  }
+
+  #goodbye() {
+    return { kind: 'goodbye', end: true, say: "You're welcome. Remember: you can always hang up and call back on a number you trust. Goodbye.", brief: brief('goodbye', []) }
+  }
+
+  #reply(r, leads = [], remember = true) {
+    const out = { end: false, lead: leads.join(' '), ...r }
+    if (remember) this.last = out
+    this.history.push({ role: 'assistant', content: [out.lead, out.say].filter(Boolean).join(' ') })
+    return out
+  }
+}
+
+const brief = (kind, points) => ({ kind, points })

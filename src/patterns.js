@@ -21,7 +21,7 @@ const SIGNALS = {
   claim_family: /\b(?:grand(?:son|daughter|child|kid)s?|my (?:son|daughter|nephew|niece|grandson|granddaughter)|it'?s me|bail|in jail|car accident|in the hospital)\b/,
   claim_government: /\b(?:irs|tax (?:office|agency|department)|social security|ssa|medicare|police|sheriff|fbi|ftc|government|warrant|immigration|court)\b/,
   claim_delivery: /\b(?:package|parcel|delivery|courier|usps|ups|fedex|dhl|post office|redelivery|shipment)\b/,
-  claim_tech: /\b(?:microsoft|apple support|windows|virus|tech support|amazon (?:support|security)|your computer|my computer)\b/,
+  claim_tech: /\b(?:microsoft|apple|amazon|netflix|google|geek squad|norton|mcafee|windows|virus|tech support|your computer|my computer)\b/,
   claim_prize: /\b(?:i won|you won|you'?ve won|winner|prize|lottery|sweepstakes|jackpot)\b/,
   claim_invest: /\b(?:invest(?:ment|ing)?|trading (?:platform|app)|double (?:your|my) money)\b/,
   asked_code: /\b(?:code|pin|passcode|password|otp)\b/,
