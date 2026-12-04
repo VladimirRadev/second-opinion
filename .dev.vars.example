@@ -1,0 +1,5 @@
+TWILIO_AUTH_TOKEN=dev-token
+CALLER_HASH_SALT=dev-salt
+ADMIN_TOKEN=dev-admin
+# off = template replies only (no Workers AI calls); remove this line to use the model in wrangler dev
+AI_MODEL=off

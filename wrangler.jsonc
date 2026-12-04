@@ -1,0 +1,20 @@
+{
+  "name": "second-opinion",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "ai": { "binding": "AI", "remote": true },
+  "durable_objects": {
+    "bindings": [
+      { "name": "CALLS", "class_name": "CallSession" },
+      { "name": "GUARD", "class_name": "Guard" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CallSession", "Guard"] }],
+  "vars": {
+    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "MAX_CALLS_PER_CALLER_PER_DAY": "6"
+  }
+  // Secrets (wrangler secret put): TWILIO_AUTH_TOKEN, CALLER_HASH_SALT, ADMIN_TOKEN.
+  // Optional: TWILIO_ACCOUNT_SID + var SUSPEND_ON_ALARM="true" to suspend the subaccount on the usage alarm.
+}
