@@ -114,6 +114,10 @@ export class Dialogue {
     return this.#reply({ kind: 'goodbye', end: true, say: `${step ? `We're out of time, so the most important part: ${step} ` : ''}Thank you for calling Second Opinion. Goodbye.`, brief: brief('goodbye', []) })
   }
 
+  bye() {
+    return this.#reply(this.#goodbye())
+  }
+
   repeat() {
     const src = this.lastAdvice ?? this.last
     return this.#reply({ kind: 'repeat', say: src?.say ?? 'Tell me about the call you just had.', step: src?.step, brief: brief('repeat', []) }, [], false)
