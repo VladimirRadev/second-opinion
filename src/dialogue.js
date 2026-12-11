@@ -9,6 +9,7 @@ const ACKS = ['Okay.', 'I see.', 'Thanks, that helps.', 'Got it.']
 const CLOSING = 'Is there anything else about that call you want to check?'
 const SENSITIVE_LEAD = "Please don't read me any codes or card numbers. I don't need them, and no one else does either."
 const DANGER_LEAD = 'If anyone is in danger, hang up and call your local emergency number now.'
+const REPORT = 'You can report it at report fraud dot F T C dot gov. If you lost money or shared any details, call your bank first, on the number on your card.'
 const PROTECT = {
   asked_code: "Stop there: please don't share that code with anyone.",
   asked_card: "Please don't give your card details to anyone who called you.",
@@ -47,9 +48,11 @@ export class Dialogue {
     this.assessment = null
   }
 
-  turn(raw) {
+  // `extra`: signal names the language model heard in the same words (it only adds, never removes).
+  turn(raw, extra = []) {
     const text = redact(raw)
     const sig = detectSignals(text)
+    for (const s of extra) sig.add(s)
     this.nudges = 0
     this.history.push({ role: 'user', content: text })
     const leads = []
@@ -76,7 +79,7 @@ export class Dialogue {
     if (this.phase === 'wrap') r = sig.has('already_shared') ? this.#verdict(a) : this.#comment(a, sig)
     else {
       const q = this.#nextQuestion(a)
-      const ready = a.decisive || this.signals.has('already_shared') || sig.has('ask_verdict') || this.followUps >= 3 || (this.followUps >= 1 && !q)
+      const ready = a.decisive || this.signals.has('already_shared') || sig.has('ask_verdict') || sig.has('ask_report') || this.followUps >= 3 || (this.followUps >= 1 && !q)
       r = ready || !q ? this.#verdict(a) : this.#probe(q)
     }
     if (this.stepPending && r.kind !== 'verdict' && !r.say.includes(this.stepPending)) {
@@ -154,7 +157,8 @@ export class Dialogue {
   }
 
   #comment(a, sig) {
-    const note = sig.has('caller_id_trusted') ? CALLER_ID_NOTE
+    const note = sig.has('ask_report') ? REPORT
+      : sig.has('caller_id_trusted') ? CALLER_ID_NOTE
       : a.pattern.id === 'family' ? 'Even a voice you know can be copied from a short clip on the internet.'
         : `I understand. ${a.reason}`
     return { kind: 'comment', say: `${note} ${CLOSING}`, brief: brief('comment', ['Answer their remark in one short sentence, consistent with the verdict already given.', `Key fact: ${note}`, `Then ask: "${CLOSING}"`]) }

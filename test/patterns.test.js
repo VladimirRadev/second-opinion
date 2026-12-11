@@ -63,3 +63,10 @@ test('every pattern has questions, a reason, a step and known sources', () => {
     for (const s of p.sources) assert.ok(SOURCES[s]?.startsWith('https://'), `${p.id} ${s}`)
   }
 })
+
+test('bank brands and "read back the numbers they sent" are heard without the words bank or code', () => {
+  const s = detectSignals('Someone from Chase fraud protection wanted me to verify by reading back the six numbers they sent me')
+  assert.ok(s.has('claim_bank'))
+  assert.ok(s.has('asked_code'))
+  assert.ok(detectSignals('Where do I report this?').has('ask_report'))
+})

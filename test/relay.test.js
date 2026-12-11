@@ -4,25 +4,32 @@ import { createSim, scriptedLLM, validateOutgoing } from './sim.js'
 
 const BANK = 'Someone from my bank called and asked for the code they texted me'
 
-test('the protective lead is spoken first, then the model reply, then last=true', async () => {
-  const sim = createSim({ llm: scriptedLLM(['That has every sign of a bank impersonation scam. Hang up and call the number on your card. Anything else?']) })
+const VAGUE = 'I just got a weird phone call'
+
+test('the protective lead is spoken first, then the verdict word for word, then last=true, even with a model', async () => {
+  const llm = scriptedLLM(['Improvised advice. '])
+  const sim = createSim({ llm })
   await sim.setup()
   await sim.say(BANK)
   const talk = sim.lastTalk()
-  assert.match(talk, /^Stop there: please don't share that code with anyone\. That has every sign/)
+  assert.match(talk, /^Stop there: please don't share that code with anyone\. This has the signs of a scam/)
+  assert.match(talk, /back of your card/)
+  assert.doesNotMatch(talk, /Improvised/)
+  assert.equal(llm.calls.length, 0, 'verdicts never go to the model')
   assert.equal(sim.sent.at(-1).last, true)
   assert.ok(sim.sent.filter((m) => m.type === 'text').every((m) => m.interruptible === true && m.preemptible === true))
 })
 
-test('the model gets the decided plan and only redacted caller text', async () => {
-  const llm = scriptedLLM(['Okay.'])
+test('questions are worded by the model from the decided plan, with only redacted caller text', async () => {
+  const llm = scriptedLLM(['Sorry to hear that. Who did they say they were? '])
   const sim = createSim({ llm })
   await sim.setup()
-  await sim.say('my bank wanted the code, it was 4 8 2 1')
+  await sim.say('I got a weird call and gave my email jo@x.com and 4 8 2 1 5')
   const [messages] = llm.calls
-  assert.match(messages[0].content, /Reply plan \(verdict\)/)
-  assert.doesNotMatch(JSON.stringify(messages), /4 8 2 1/)
+  assert.match(messages[0].content, /Reply plan \(probe\)/)
+  assert.doesNotMatch(JSON.stringify(messages), /4 8 2 1|jo@x\.com/)
   assert.equal(messages.at(-1).role, 'user')
+  assert.match(sim.lastTalk(), /Sorry to hear that\. Who did they say they were\?$/)
 })
 
 test('without a model, the template reply is spoken', async () => {
@@ -32,7 +39,7 @@ test('without a model, the template reply is spoken', async () => {
   assert.match(sim.lastTalk(), /back of your card/)
 })
 
-test('model error, slow first token, or an unsafe sentence: the template is used and counted', async () => {
+test('model error, slow first token, or an unsafe sentence: the template question is used and counted', async () => {
   for (const llmOf of [
     () => scriptedLLM([], { fail: 'boom' }),
     (clock) => scriptedLLM(['Too late. '], { clock, msPerToken: 5000 }),
@@ -41,9 +48,9 @@ test('model error, slow first token, or an unsafe sentence: the template is used
     const sim = createSim()
     sim.session.llm = llmOf(sim.clock)
     await sim.setup()
-    await sim.say(BANK)
+    await sim.say(VAGUE)
     await sim.clock.advance(2600)
-    assert.match(sim.lastTalk(), /back of your card/, 'template spoken')
+    assert.match(sim.lastTalk(), /Who did they say they were\?/, 'template spoken')
     assert.doesNotMatch(sim.lastTalk(), /read me the code|Too late/)
     sim.session.close()
     assert.equal(sim.logs.at(-1).fallbacks, 1)
@@ -53,9 +60,60 @@ test('model error, slow first token, or an unsafe sentence: the template is used
 test('digits in a model reply are never spoken', async () => {
   const sim = createSim({ llm: scriptedLLM(['Call 1 800 555 0100 to report it. ']) })
   await sim.setup()
-  await sim.say(BANK)
+  await sim.say(VAGUE)
   assert.doesNotMatch(sim.lastTalk(), /\d{3}/)
   assert.match(sim.lastTalk(), /Call the number to report it/)
+})
+
+test('the model understands words no keyword rule knows: a code request said another way', async () => {
+  const calls = []
+  const nlu = async (question, text) => { calls.push({ question, text }); return ['claim_bank', 'asked_code', 'not_a_label'] }
+  const sim = createSim({ nlu })
+  await sim.setup()
+  await sim.say('A lady from the fraud people wanted the six numbers off my phone screen')
+  assert.match(sim.lastTalk(), /don't share that code.*someone pretending to be your bank/)
+  assert.match(calls[0].question, /Who called you/)
+  sim.session.close()
+  assert.ok(sim.logs.at(-1).replyMedianMs !== undefined)
+})
+
+test('slow or failing understanding falls back to the keyword rules within the time limit', async () => {
+  for (const nluOf of [(clock) => () => new Promise((r) => clock.setTimeout(() => r(['asked_code']), 5000)), () => async () => { throw new Error('down') }]) {
+    const sim = createSim()
+    sim.session.nlu = nluOf(sim.clock)
+    await sim.setup()
+    await sim.say(VAGUE)
+    await sim.clock.advance(800)
+    assert.match(sim.lastTalk(), /Who did they say they were\?/)
+    assert.equal(sim.talks().length, 1)
+  }
+})
+
+test('a second final prompt during understanding is joined with the first into one caller turn', async () => {
+  const seen = []
+  const sim = createSim()
+  sim.session.nlu = (q, text) => { seen.push(text); return new Promise((r) => sim.clock.setTimeout(() => r([]), 300)) }
+  await sim.setup()
+  await sim.say('My grandson called.')
+  await sim.clock.advance(100)
+  await sim.say('He needs bail money in gift cards.')
+  await sim.clock.advance(1000)
+  assert.equal(sim.talks().length, 1, 'one answer for both prompts')
+  assert.match(seen.at(-1), /grandson called\. He needs bail/)
+  assert.match(sim.lastTalk(), /family member in trouble/)
+})
+
+test('live view events carry redacted text, signals, the verdict and the reply time', async () => {
+  const events = []
+  const sim = createSim({ emit: (e) => events.push(e) })
+  await sim.setup()
+  await sim.say('My bank wanted the code 4821 they texted me')
+  const caller = events.find((e) => e.type === 'caller')
+  assert.doesNotMatch(caller.text, /4821/)
+  assert.ok(caller.signals.includes('asked_code'))
+  const agent = events.find((e) => e.type === 'agent')
+  assert.equal(agent.verdict, 'likely_scam')
+  assert.equal(typeof agent.replyMs, 'number')
 })
 
 test('barge-in stops the current turn: no more tokens from it, and the unheard step comes back', async () => {

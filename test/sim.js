@@ -51,11 +51,11 @@ export function scriptedLLM(replies, { clock, msPerToken = 0, fail } = {}) {
   return llm
 }
 
-export function createSim({ llm = null, limits } = {}) {
+export function createSim({ llm = null, nlu = null, emit, limits } = {}) {
   const clock = new FakeClock()
   const sent = []
   const logs = []
-  const session = new RelaySession({ send: (m) => { validateOutgoing(m); sent.push(m) }, llm, clock, log: (o) => logs.push(o), limits })
+  const session = new RelaySession({ send: (m) => { validateOutgoing(m); sent.push(m) }, llm, nlu, emit, clock, log: (o) => logs.push(o), limits })
   const talks = () => {
     const out = []; let cur = ''
     for (const m of sent) {

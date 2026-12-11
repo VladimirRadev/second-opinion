@@ -17,14 +17,14 @@ export const SOURCES = {
 
 // Signals heard in the caller's words. `keepNegated` = the phrase itself contains a negation ("don't tell anyone").
 const SIGNALS = {
-  claim_bank: /\b(?:bank|banking|fraud (?:department|team|unit)|credit card company|card company|visa|mastercard|paypal)\b/,
+  claim_bank: /\b(?:bank|banking|fraud (?:department|team|unit|protection)|credit card company|card company|visa|mastercard|paypal|chase|wells fargo|citi(?:bank)?|capital one|american express|amex|discover card)\b/,
   claim_family: /\b(?:grand(?:son|daughter|child|kid)s?|my (?:son|daughter|nephew|niece|grandson|granddaughter)|it'?s me|bail|in jail|car accident|in the hospital)\b/,
   claim_government: /\b(?:irs|tax (?:office|agency|department)|social security|ssa|medicare|police|sheriff|fbi|ftc|government|warrant|immigration|court)\b/,
   claim_delivery: /\b(?:package|parcel|delivery|courier|usps|ups|fedex|dhl|post office|redelivery|shipment)\b/,
   claim_tech: /\b(?:microsoft|apple|amazon|netflix|google|geek squad|norton|mcafee|windows|virus|tech support|your computer|my computer)\b/,
   claim_prize: /\b(?:i won|you won|you'?ve won|winner|prize|lottery|sweepstakes|jackpot)\b/,
   claim_invest: /\b(?:invest(?:ment|ing)?|trading (?:platform|app)|double (?:your|my) money)\b/,
-  asked_code: /\b(?:code|pin|passcode|password|otp)\b/,
+  asked_code: /\b(?:code|pin|passcode|password|otp)\b|\b(?:read(?:ing)?|say(?:ing)?|giv(?:e|ing)) (?:them |him |her )?(?:back )?the (?:\w+ )?(?:numbers|digits) (?:they|he|she|that they) (?:sent|texted)/,
   asked_card: /\b(?:card number|credit card number|debit card number|cvv|cvc|numbers? on the back|expiration date|account number|routing number|bank details|online banking login)\b/,
   asked_remote: /\b(?:anydesk|teamviewer|remote (?:access|desktop|control)|screen ?shar(?:e|ing)|install (?:an |the |this |some )?(?:app|program|software)|download (?:an |the |this )?(?:app|program))\b/,
   pay_giftcard: /\b(?:gift ?cards?|itunes cards?|google play cards?|steam cards?)\b/,
@@ -42,12 +42,15 @@ const SIGNALS = {
   already_shared: /\b(?:i (?:already )?(?:gave|told|read|sent|shared) (?:them|him|her|it)|already (?:gave|paid|sent|shared|bought|installed)|i paid|i bought (?:the )?gift ?cards?|i installed)\b/,
   self_initiated: /\b(?:i (?:ordered|bought something|placed an order|entered)|i'?m expecting|i am expecting|i was expecting|expecting a (?:package|delivery))\b/,
   danger: { re: /\b(?:hurt|kidnap(?:ped)?|threaten(?:ed|ing)? to (?:hurt|kill)|in danger|hostage|ransom)\b/, keepNegated: true },
+  ask_report: { re: /\b(?:report (?:it|this|them|that)|where (?:do|can|should) i report|who (?:do|should|can) i (?:call|tell|report))\b/, keepNegated: true },
   ask_verdict: { re: /\b(?:is (?:it|this|that) (?:a )?scam|is (?:it|this|that) (?:real|legit|safe)|what (?:should|do) i do|should i (?:pay|call|trust|do))\b/, keepNegated: true },
 }
 
 const NOT_A_SECRET_CODE = /\b(?:zip|area|promo|dress|discount|postal|post|country|qr|bar|source|tax) $/
 const NEGATION = /\b(?:didn'?t|did not|never|not|no|wasn'?t|don'?t|haven'?t|nobody)\b/
 
+// Every signal name: the vocabulary the language model may use when it labels the caller's words.
+export const LABELS = Object.keys(SIGNALS)
 export const PAYMENT = ['pay_giftcard', 'pay_crypto', 'pay_wire', 'pay_cash_courier']
 const CLAIMS = Object.keys(SIGNALS).filter((k) => k.startsWith('claim_'))
 const DECISIVE = ['asked_code', 'asked_card', 'asked_remote', 'safe_account', 'pay_giftcard', 'pay_cash_courier']

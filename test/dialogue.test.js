@@ -142,3 +142,18 @@ test('"I already did it" after the verdict brings the urgent steps', () => {
   assert.equal(r.kind, 'verdict')
   assert.match(r.say, /act now: Disconnect that computer/)
 })
+
+test('after the verdict, "how do I report it" gets the official reporting channel', () => {
+  const d = new Dialogue()
+  d.turn('Someone from my bank asked for the code they texted me')
+  const r = d.turn('Okay. Where do I report this?')
+  assert.match(r.say, /report fraud dot F T C dot gov/)
+  assert.match(r.say, /anything else/)
+})
+
+test('signals from the model are added to the keyword signals', () => {
+  const d = new Dialogue()
+  const r = d.turn('A lady wanted the six numbers off my phone screen', ['claim_bank', 'asked_code'])
+  assert.equal(r.kind, 'verdict')
+  assert.equal(r.verdict, 'likely_scam')
+})

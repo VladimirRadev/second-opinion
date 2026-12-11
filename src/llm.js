@@ -1,7 +1,9 @@
 // Language model: phrases the engine's decided reply naturally. Runs on Cloudflare Workers AI (free allocation).
 import { redact } from './redact.js'
+import { LABELS } from './patterns.js'
 
-export const DEFAULT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+export const DEFAULT_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
+export const NLU_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
 
 const RULES = `You are "Second Opinion", a calm, warm phone assistant. A person is calling you right after a phone call they are unsure about, to find out whether it was a scam. Your words are turned into speech on a live call.
 Rules:
@@ -66,4 +68,36 @@ export function checkSentence(sentence) {
   const s = sentence.replace(/[*#_`>]|^\s*[-•]\s*/g, '').replace(/\s+/g, ' ').trim()
   if (!s || (REQUEST.test(s) && SECRET_NOUN.test(s)) || UNSAFE.test(s)) return null
   return redact(s).replace(/\[(?:number|email|secret|iban)\]/g, (m) => SPOKEN[m])
+}
+
+// Understanding: the model labels the caller's words with signal names from the fixed list, so
+// "read back the six numbers they sent" counts as a code request even though no keyword matched.
+const NLU_RULES = `Label what a caller says about a phone call they received. Use only these labels:
+${LABELS.join(', ')}.
+claim_* = who the other caller said they were: any bank or card brand, a family member, government, police, tax or benefits, a delivery company, a tech company, a prize, an investment.
+asked_code = asked for a texted code, PIN or password. asked_card = card or account numbers. asked_remote = install an app or give remote access.
+pay_* = how they wanted money. safe_account = move money to keep it safe. pressure_secret = keep it secret or stay on the line. pressure_urgent = rushed.
+threat = arrest, fines, account closed. fee = pay a fee to get something. link = a link to click. guaranteed = guaranteed profit.
+caller_id_trusted = the caller ID looked real. already_shared = the caller already gave the details or already paid. self_initiated = the caller really ordered or entered something.
+danger = someone may be in danger. ask_report = asks how to report it. ask_verdict = asks whether it is a scam or what to do.
+Only label what the caller says DID happen; skip anything they deny. A plain "yes" agrees with the agent's question. Reply with JSON only: {"signals":[...]}`
+
+const NLU_SCHEMA = { type: 'object', properties: { signals: { type: 'array', items: { type: 'string', enum: LABELS } } }, required: ['signals'] }
+
+export const nluMessages = (question, text) => [
+  { role: 'system', content: NLU_RULES },
+  { role: 'user', content: `Agent asked: "${String(question ?? '').slice(-300)}"\nCaller said: "${String(text ?? '').slice(0, 1200)}"` },
+]
+
+// Accepts the model's JSON (string or object) and keeps only known label names.
+export function parseLabels(response) {
+  let j = response
+  if (typeof j === 'string') { try { j = JSON.parse(j.slice(j.indexOf('{'), j.lastIndexOf('}') + 1)) } catch { return [] } }
+  const list = Array.isArray(j?.signals) ? j.signals : []
+  return [...new Set(list.filter((s) => typeof s === 'string' && LABELS.includes(s)))]
+}
+
+export const workersNLU = (ai, model = NLU_MODEL) => async (question, text) => {
+  const r = await ai.run(model, { messages: nluMessages(question, text), max_tokens: 80, temperature: 0, response_format: { type: 'json_schema', json_schema: NLU_SCHEMA } })
+  return parseLabels(r?.response)
 }
