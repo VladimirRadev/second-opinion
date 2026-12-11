@@ -3,14 +3,16 @@
 // workerd treats every named export as an entrypoint, so only the handler and the Durable Object classes are exported.
 import { RelaySession } from './relay.js'
 import { validSignature, connectTwiml, sayHangupTwiml, hangupTwiml, hashCaller } from './twilio.js'
-import { workersAI, DEFAULT_MODEL } from './llm.js'
+import { workersAI, workersNLU, DEFAULT_MODEL, NLU_MODEL } from './llm.js'
+import { voiceToken } from './token.js'
 
 const GREETING = 'Hi, this is Second Opinion, an automated helper for checking suspicious calls. You never need to tell me any codes or card numbers. Who called you, and what did they want?'
 const PAUSED = 'Second Opinion is paused right now. Please hang up, and call the company yourself on a number you trust. Goodbye.'
 const CAPPED = "You've reached today's limit for this line. Please hang up, and call the company yourself on a number you trust. Goodbye."
+const WEB_CAPPED = 'Browser calls have reached their limit for today. Please try again tomorrow.'
 
 const xml = (body) => new Response(body, { headers: { 'content-type': 'text/xml' } })
-const json = (obj) => Response.json(obj)
+const json = (obj, code = 200) => Response.json(obj, { status: code })
 const status = (code, text) => new Response(text ?? String(code), { status: code })
 
 async function signedForm(request, env) {
@@ -25,7 +27,23 @@ export default {
       .fetch(`https://guard${path}`, body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) })
     const route = `${request.method} ${url.pathname}`
 
-    if (route === 'GET /') return new Response('Second Opinion is running.\n')
+    // The call page itself (public/) is served by Workers static assets before this code runs.
+    if (route === 'GET /health') return new Response('Second Opinion is running.\n')
+
+    const web = { accountSid: env.TWILIO_ACCOUNT_SID, keySid: env.TWILIO_API_KEY_SID, keySecret: env.TWILIO_API_KEY_SECRET, appSid: env.TWILIO_TWIML_APP_SID }
+    const webReady = Object.values(web).every(Boolean)
+    if (route === 'GET /config') return json({ phone: env.PHONE_NUMBER || null, browserCalls: webReady })
+
+    // A short-lived token that lets this browser call our TwiML App once; capped per IP and per day.
+    if (route === 'POST /token') {
+      if (request.headers.get('Origin') !== url.origin) return status(403)
+      if (!webReady) return json({ error: 'Browser calls are not switched on yet.' }, 503)
+      const ip = await hashCaller(env.CALLER_HASH_SALT ?? '', request.headers.get('CF-Connecting-IP') ?? '')
+      const admit = await (await guard('/admit', { caller: `web:${ip}`, global: 'web', globalMax: Number(env.WEB_CALLS_PER_DAY ?? 40) })).json()
+      if (!admit.ok) return json({ error: admit.reason === 'paused' ? PAUSED : WEB_CAPPED }, 429)
+      const identity = `web-${crypto.randomUUID().slice(0, 8)}`
+      return json({ token: await voiceToken({ ...web, identity }), identity })
+    }
 
     if (route === 'POST /twilio/voice') {
       const p = await signedForm(request, env)
@@ -46,6 +64,15 @@ export default {
         || (await validSignature(env.TWILIO_AUTH_TOKEN, sig, request.url, {}))
       const call = url.searchParams.get('call')
       if (!ok || !call) return status(403)
+      return env.CALLS.get(env.CALLS.idFromName(call)).fetch(request)
+    }
+
+    // Live view for the browser that placed the call: redacted transcript, signals, verdict, reply times.
+    // shortcut: the CallSid (34 random characters, known only to Twilio and that browser) is the only key; add a signed ticket if phone callers ever get a viewer.
+    if (url.pathname === '/live') {
+      const call = url.searchParams.get('call') ?? ''
+      if (request.headers.get('Upgrade') !== 'websocket') return status(426, 'expected a websocket')
+      if (!/^CA[0-9a-f]{32}$/.test(call)) return status(403)
       return env.CALLS.get(env.CALLS.idFromName(call)).fetch(request)
     }
 
@@ -90,7 +117,11 @@ export class Guard {
       const key = `cap:${day}:${body.caller}`
       const n = (await this.storage.get(key)) ?? 0
       if (n >= this.max) return json({ ok: false, reason: 'cap' })
+      const gkey = body.global && `cap:${day}:global:${body.global}`
+      const g = gkey ? ((await this.storage.get(gkey)) ?? 0) : 0
+      if (gkey && g >= body.globalMax) return json({ ok: false, reason: 'cap' })
       await this.storage.put(key, n + 1)
+      if (gkey) await this.storage.put(gkey, g + 1)
       return json({ ok: true })
     }
     if (path === '/kill') {
@@ -99,7 +130,7 @@ export class Guard {
     }
     if (path === '/status') {
       const today = await this.storage.list({ prefix: `cap:${day}:` })
-      return json({ kill: Boolean(await this.storage.get('kill')), callersToday: today.size })
+      return json({ kill: Boolean(await this.storage.get('kill')), callersToday: [...today.keys()].filter((k) => !k.includes(':global:')).length, webCallsToday: today.get(`cap:${day}:global:web`) ?? 0 })
     }
     return status(404)
   }
@@ -119,19 +150,41 @@ export class CallSession {
     this.tag = state.id.toString().slice(0, 12)
     this.session = null
     this.closeTimer = null
+    this.watchers = new Set()
+    this.events = []
   }
 
-  fetch() {
+  // Sends one live-view event to the watching browser(s); keeps the last 40 for a late watcher.
+  emit(e) {
+    const m = JSON.stringify({ ...e, at: Date.now() })
+    this.events.push(m)
+    if (this.events.length > 40) this.events.shift()
+    for (const w of this.watchers) try { w.send(m) } catch { this.watchers.delete(w) }
+  }
+
+  fetch(request) {
     const { 0: client, 1: server } = new WebSocketPair()
     server.accept()
+    if (new URL(request.url).pathname === '/live') {
+      if (this.watchers.size >= 3) server.close(1008, 'too many viewers')
+      else {
+        this.watchers.add(server)
+        for (const m of this.events) server.send(m)
+        server.addEventListener('close', () => this.watchers.delete(server))
+      }
+      return new Response(null, { status: 101, webSocket: client })
+    }
     const send = (m) => { try { server.send(JSON.stringify(m)) } catch { /* socket already gone */ } }
     clearTimeout(this.closeTimer)
     if (this.session && !this.session.closed) this.session.setSend(send) // applicationReconnect: same call, new socket
     else {
-      const { AI, AI_MODEL } = this.env
+      const { AI, AI_MODEL, NLU_MODEL: nluModel } = this.env
+      const on = AI && AI_MODEL !== 'off'
       this.session = new RelaySession({
         send,
-        llm: AI && AI_MODEL !== 'off' ? workersAI(AI, AI_MODEL || DEFAULT_MODEL) : null,
+        llm: on ? workersAI(AI, AI_MODEL || DEFAULT_MODEL) : null,
+        nlu: on && nluModel !== 'off' ? workersNLU(AI, nluModel || NLU_MODEL) : null,
+        emit: (e) => this.emit(e),
         log: (o) => console.log(JSON.stringify({ ...o, call: this.tag })),
       })
     }

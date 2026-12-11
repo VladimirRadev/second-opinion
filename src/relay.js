@@ -19,7 +19,7 @@ export class RelaySession {
     this.emit = emit
     this.clock = clock
     this.log = log
-    this.limits = { firstTokenMs: 1200, nluMs: 700, silenceMs: 12000, maxCallMs: 6 * 60 * 1000, wordsPerSec: 2.6, ...limits }
+    this.limits = { firstTokenMs: 1200, nluMs: 700, silenceMs: 12000, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
     this.dialogue = new Dialogue()
     this.turnId = 0
     this.abort = null

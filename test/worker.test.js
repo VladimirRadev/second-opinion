@@ -36,7 +36,7 @@ async function twilioPost(env, path, params, { badSig = false } = {}) {
 const CALL = { CallSid: 'CA123', From: '+14155550100', To: '+14155550199', AccountSid: 'AC1' }
 
 test('health check answers', async () => {
-  const r = await worker.fetch(new Request(`${HOST}/`), makeEnv().env)
+  const r = await worker.fetch(new Request(`${HOST}/health`), makeEnv().env)
   assert.equal(r.status, 200)
 })
 
@@ -124,4 +124,45 @@ test('admin endpoint needs the admin token and can unpause the line', async () =
 
 test('unknown paths are 404', async () => {
   assert.equal((await worker.fetch(new Request(`${HOST}/nope`), makeEnv().env)).status, 404)
+})
+
+const WEB = { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_API_KEY_SID: 'SK1', TWILIO_API_KEY_SECRET: 'sec', TWILIO_TWIML_APP_SID: 'AP1', WEB_CALLS_PER_DAY: '3', PHONE_NUMBER: '+15555550123' }
+const tokenReq = (env, { ip = '203.0.113.7', origin = HOST } = {}) => worker.fetch(new Request(`${HOST}/token`, { method: 'POST', headers: { Origin: origin, 'CF-Connecting-IP': ip } }), env)
+
+test('config tells the page whether browser calls and a phone number are available', async () => {
+  assert.deepEqual(await (await worker.fetch(new Request(`${HOST}/config`), makeEnv().env)).json(), { phone: null, browserCalls: false })
+  assert.deepEqual(await (await worker.fetch(new Request(`${HOST}/config`), makeEnv(WEB).env)).json(), { phone: '+15555550123', browserCalls: true })
+})
+
+test('browser token: only from our own page, only when configured, capped per IP and per day, IP stored as a hash', async () => {
+  assert.equal((await tokenReq(makeEnv().env)).status, 503)
+  const { env, guardStorage } = makeEnv({ ...WEB, MAX_CALLS_PER_CALLER_PER_DAY: '2' })
+  assert.equal((await tokenReq(env, { origin: 'https://evil.example' })).status, 403)
+  const r = await tokenReq(env)
+  assert.equal(r.status, 200)
+  const { token, identity } = await r.json()
+  assert.match(identity, /^web-[0-9a-f]{8}$/)
+  assert.equal(JSON.parse(Buffer.from(token.split('.')[1], 'base64url')).grants.voice.outgoing.application_sid, 'AP1')
+  assert.equal((await tokenReq(env)).status, 200)
+  assert.equal((await tokenReq(env)).status, 429, 'per-IP cap')
+  assert.equal((await tokenReq(env, { ip: '198.51.100.1' })).status, 200)
+  assert.equal((await tokenReq(env, { ip: '198.51.100.2' })).status, 429, 'daily cap for all browser calls')
+  assert.doesNotMatch([...guardStorage.map.keys()].join(' '), /203\.0\.113\.7/)
+})
+
+test('browser token is refused while the line is paused', async () => {
+  const { env, guard } = makeEnv(WEB)
+  await guard.fetch(new Request('https://guard/kill', { method: 'POST', body: JSON.stringify({ on: true }) }))
+  const r = await tokenReq(env)
+  assert.equal(r.status, 429)
+  assert.match((await r.json()).error, /paused/)
+})
+
+test('live view: websocket only, only for a real-looking CallSid, routed to that call', async () => {
+  const { env, forwarded } = makeEnv()
+  const sid = `CA${'a1'.repeat(16)}`
+  assert.equal((await worker.fetch(new Request(`${HOST}/live?call=${sid}`), env)).status, 426)
+  assert.equal((await worker.fetch(new Request(`${HOST}/live?call=CAxyz`, { headers: { Upgrade: 'websocket' } }), env)).status, 403)
+  await worker.fetch(new Request(`${HOST}/live?call=${sid}`, { headers: { Upgrade: 'websocket' } }), env)
+  assert.equal(forwarded.at(-1).id, `id:${sid}`)
 })
