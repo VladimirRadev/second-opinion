@@ -3,10 +3,11 @@
 import { Dialogue } from './dialogue.js'
 import { buildMessages, checkSentence, splitSentences } from './llm.js'
 import { redact } from './redact.js'
+import { detectSignals, DECISIVE } from './patterns.js'
 
 const realClock = { now: () => Date.now(), setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t) }
 // Verdicts and goodbyes are spoken word for word: the advice a caller acts on is never improvised by a model.
-const TEMPLATE_ONLY = new Set(['verdict', 'goodbye', 'nudge', 'repeat'])
+const TEMPLATE_ONLY = new Set(['verdict', 'info', 'goodbye', 'nudge', 'repeat'])
 const median = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : null)
 const lastSentence = (s) => splitSentences(`${s} `).done.at(-1) ?? s
 
@@ -100,6 +101,8 @@ export class RelaySession {
   // The model's labels for the caller's words, or none if it is off, slow, failing, or the turn was cancelled.
   async #understand(text, signal) {
     if (!this.nlu || !text.trim()) return []
+    // A red flag the keyword rules already heard is answered at once: the protective sentence should not wait for the model.
+    if ([...detectSignals(redact(text))].some((s) => DECISIVE.includes(s))) return []
     const t0 = this.clock.now()
     let timer
     const timeout = new Promise((r) => { timer = this.clock.setTimeout(() => r(null), this.limits.nluMs) })

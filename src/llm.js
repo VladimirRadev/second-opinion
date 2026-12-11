@@ -79,7 +79,7 @@ asked_code = asked for a texted code, PIN or password. asked_card = card or acco
 pay_* = how they wanted money. safe_account = move money to keep it safe. pressure_secret = keep it secret or stay on the line. pressure_urgent = rushed.
 threat = arrest, fines, account closed. fee = pay a fee to get something. link = a link to click. guaranteed = guaranteed profit.
 caller_id_trusted = the caller ID looked real. already_shared = the caller already gave the details or already paid. self_initiated = the caller really ordered or entered something.
-danger = someone may be in danger. ask_report = asks how to report it. ask_verdict = asks whether it is a scam or what to do.
+ask_report = asks how to report it. ask_verdict = asks whether it is a scam or what to do.
 Only label what the caller says DID happen; skip anything they deny. A plain "yes" agrees with the agent's question. Reply with JSON only: {"signals":[...]}`
 
 const NLU_SCHEMA = { type: 'object', properties: { signals: { type: 'array', items: { type: 'string', enum: LABELS } } }, required: ['signals'] }

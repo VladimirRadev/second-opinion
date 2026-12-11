@@ -70,3 +70,10 @@ test('bank brands and "read back the numbers they sent" are heard without the wo
   assert.ok(s.has('asked_code'))
   assert.ok(detectSignals('Where do I report this?').has('ask_report'))
 })
+
+test('"unless I paid" is a threat, not a payment already made', () => {
+  const s = detectSignals('They said I would be arrested today unless I paid.')
+  assert.ok(s.has('threat'))
+  assert.ok(!s.has('already_shared'))
+  assert.ok(detectSignals('I paid them already').has('already_shared'))
+})

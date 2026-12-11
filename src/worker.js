@@ -32,7 +32,7 @@ export default {
 
     const web = { accountSid: env.TWILIO_ACCOUNT_SID, keySid: env.TWILIO_API_KEY_SID, keySecret: env.TWILIO_API_KEY_SECRET, appSid: env.TWILIO_TWIML_APP_SID }
     const webReady = Object.values(web).every(Boolean)
-    if (route === 'GET /config') return json({ phone: env.PHONE_NUMBER || null, browserCalls: webReady })
+    if (route === 'GET /config') return json({ phone: env.PHONE_NUMBER || null, browserCalls: webReady, greeting: GREETING })
 
     // A short-lived token that lets this browser call our TwiML App once; capped per IP and per day.
     if (route === 'POST /token') {

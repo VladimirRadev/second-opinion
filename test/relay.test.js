@@ -96,11 +96,11 @@ test('a second final prompt during understanding is joined with the first into o
   await sim.setup()
   await sim.say('My grandson called.')
   await sim.clock.advance(100)
-  await sim.say('He needs bail money in gift cards.')
+  await sim.say('He needs money for a lawyer tonight.')
   await sim.clock.advance(1000)
   assert.equal(sim.talks().length, 1, 'one answer for both prompts')
-  assert.match(seen.at(-1), /grandson called\. He needs bail/)
-  assert.match(sim.lastTalk(), /family member in trouble/)
+  assert.match(seen.at(-1), /grandson called\. He needs money/)
+  assert.match(sim.lastTalk(), /keep it secret/)
 })
 
 test('live view events carry redacted text, signals, the verdict and the reply time', async () => {
@@ -212,4 +212,13 @@ test('one metrics line at close, without phone numbers or caller words', async (
 test('the schema check rejects fields Twilio would refuse', () => {
   assert.throws(() => validateOutgoing({ type: 'text', token: 'x', last: true, foo: 1 }), /64107/)
   assert.throws(() => validateOutgoing({ type: 'speak', token: 'x' }), /64107/)
+})
+
+test('a red flag the keyword rules hear skips the model, so the protective sentence is not delayed', async () => {
+  let asked = 0
+  const sim = createSim({ nlu: () => { asked += 1; return new Promise(() => {}) } })
+  await sim.setup()
+  await sim.say(BANK)
+  assert.equal(asked, 0)
+  assert.match(sim.lastTalk(), /^Stop there/)
 })

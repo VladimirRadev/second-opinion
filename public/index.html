@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Opinion: check a suspicious call before you act</title>
+<meta name="description" content="Just had a call that felt wrong? Call Second Opinion. A calm voice agent asks two or three questions and tells you how it looks and the one safe thing to do next. It never asks for codes or card numbers.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231f6f54'/%3E%3Cpath d='M10 17l4 4 8-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>Second Opinion</div>
+  <a class="gh" href="https://github.com/VladimirRadev/second-opinion">Source code</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Just had a call that felt wrong?<br><span>Talk it through before you act.</span></h1>
+    <p class="lead">Second Opinion is a phone line for the minute after a suspicious call. A calm voice agent asks two or three short questions, matches your answers to scam patterns published by the FTC and FCC, and tells you how it looks and the one safe thing to do next.</p>
+  </section>
+
+  <div class="grid">
+    <section class="card call" aria-labelledby="call-h">
+      <h2 id="call-h">Call from this browser</h2>
+      <p class="hint">Uses your microphone. Free. No sign-in.</p>
+      <button id="dial" class="dial" type="button"><span class="dot" aria-hidden="true"></span><span id="dial-label">Call Second Opinion</span></button>
+      <p id="status" class="status" role="status" aria-live="polite">Ready.</p>
+      <div id="controls" class="controls" hidden>
+        <button type="button" data-digit="1">1 &middot; Repeat the advice</button>
+        <button type="button" id="mute">Mute</button>
+        <button type="button" data-digit="0">0 &middot; End the call</button>
+      </div>
+      <p id="phone" class="phone" hidden>Or call from any phone: <a id="phone-link" href="#"></a></p>
+
+      <h3>Not sure what to say? Try one of these</h3>
+      <ul class="samples">
+        <li>"Someone from my bank's fraud team asked me to read back the code they just texted me."</li>
+        <li>"My grandson called crying. He's in jail and needs bail money, and he asked me not to tell his parents."</li>
+        <li>"A courier says my package is held until I pay a small redelivery fee."</li>
+        <li>"UPS called about a package I ordered last week. They just confirmed the delivery time."</li>
+      </ul>
+      <p class="hint">Talk over it any time: it stops and listens. Press 1 to hear the advice again.</p>
+    </section>
+
+    <section class="card live" aria-labelledby="live-h">
+      <div class="live-head">
+        <h2 id="live-h">What Second Opinion hears</h2>
+        <span id="latency" class="latency" hidden></span>
+      </div>
+      <div id="verdict" class="verdict" hidden></div>
+      <div id="chips" class="chips" aria-label="Warning signs heard"></div>
+      <ol id="log" class="log" aria-live="polite">
+        <li class="empty">Start a call: the conversation appears here, with codes and card numbers already removed.</li>
+      </ol>
+    </section>
+  </div>
+
+  <section class="facts">
+    <div><h3>Never asks for secrets</h3><p>It never asks for codes, PINs, passwords or card numbers. If you say one, it is removed before anything else hears it, and the agent tells you to keep it to yourself.</p></div>
+    <div><h3>Advice from official sources</h3><p>Every verdict and safe step is fixed text based on FTC, FCC, SSA OIG and USPIS guidance. The AI understands your words and phrases the questions; it never invents the advice.</p></div>
+    <div><h3>Nothing is stored</h3><p>No recordings and no transcripts. Calls are limited to 4 minutes. It is an automated helper, not a bank, a company or an authority, and it never tells you a call was safe.</p></div>
+  </section>
+</main>
+
+<footer>Built for the Twilio Voice AI Hackathon with Twilio ConversationRelay, the Twilio Voice JavaScript SDK, Cloudflare Workers, Durable Objects and Workers AI. If anyone is in danger, hang up and call your local emergency number.</footer>
+
+<script src="/vendor/twilio-voice-2.19.1.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

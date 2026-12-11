@@ -47,13 +47,15 @@ const SIGNALS = {
 }
 
 const NOT_A_SECRET_CODE = /\b(?:zip|area|promo|dress|discount|postal|post|country|qr|bar|source|tax) $/
+const CONDITIONAL = /\b(?:unless|if|until|before|when|or)\s+$/ // "arrested unless I paid" is a threat, not a payment
 const NEGATION = /\b(?:didn'?t|did not|never|not|no|wasn'?t|don'?t|haven'?t|nobody)\b/
 
-// Every signal name: the vocabulary the language model may use when it labels the caller's words.
-export const LABELS = Object.keys(SIGNALS)
+// The vocabulary the language model may use when it labels the caller's words. "danger" stays with the
+// keyword rules: the model read "car accident" as danger and the emergency line then interrupted a normal story.
+export const LABELS = Object.keys(SIGNALS).filter((s) => s !== 'danger')
 export const PAYMENT = ['pay_giftcard', 'pay_crypto', 'pay_wire', 'pay_cash_courier']
 const CLAIMS = Object.keys(SIGNALS).filter((k) => k.startsWith('claim_'))
-const DECISIVE = ['asked_code', 'asked_card', 'asked_remote', 'safe_account', 'pay_giftcard', 'pay_cash_courier']
+export const DECISIVE = ['asked_code', 'asked_card', 'asked_remote', 'safe_account', 'pay_giftcard', 'pay_cash_courier']
 
 export function detectSignals(text) {
   const t = String(text ?? '').toLowerCase().replace(/[’‘]/g, "'")
@@ -63,6 +65,7 @@ export function detectSignals(text) {
     for (const m of t.matchAll(re)) {
       const before = t.slice(0, m.index)
       if (name === 'asked_code' && NOT_A_SECRET_CODE.test(before)) continue
+      if (name === 'already_shared' && CONDITIONAL.test(before)) continue
       const clause = before.slice(Math.max(before.search(/[^,.;!?]*$/), 0))
       if (!def.keepNegated && NEGATION.test(clause)) continue
       found.add(name); break

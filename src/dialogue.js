@@ -59,7 +59,12 @@ export class Dialogue {
     if (text !== String(raw ?? '')) leads.push(SENSITIVE_LEAD)
     if (sig.has('danger')) leads.push(DANGER_LEAD)
 
-    if (END.test(text) || (this.phase === 'wrap' && NO.test(text) && !sig.size)) return this.#reply(this.#goodbye(), leads)
+    if (END.test(text) || (this.phase === 'wrap' && NO.test(text) && !sig.size)) {
+      // Leaving before the verdict: if the signs already point to a scam, say so and give the safe step first.
+      for (const x of sig) this.signals.add(x)
+      const a = this.phase === 'wrap' ? null : assess(this.signals)
+      return this.#reply(this.#goodbye(a && a.verdict !== 'no_clear_signs' ? a : null), leads)
+    }
     if (this.phase === 'wrap' && [...sig].some((s) => s.startsWith('claim_') && !this.signals.has(s))) {
       this.resetRound(); this.stepPending = null
     }
@@ -140,7 +145,7 @@ export class Dialogue {
   #probe(q) {
     this.asked.add(q.ask); this.pending = q; this.followUps += 1
     const ack = this.followUps === 1 && this.history.length <= 1 ? '' : `${ACKS[this.followUps % ACKS.length]} `
-    return { kind: 'probe', say: `${ack}${q.ask}`, brief: brief('probe', ['Briefly acknowledge what the caller just said, in a few words.', `Then ask exactly one question: "${q.ask}"`]) }
+    return { kind: 'probe', say: `${ack}${q.ask}`, brief: brief('probe', ['Acknowledge the caller warmly in at most eight words, using only what they actually said. Add no facts, guesses or advice.', `Then ask exactly this question, word for word: "${q.ask}"`]) }
   }
 
   #verdict(a) {
@@ -161,10 +166,12 @@ export class Dialogue {
       : sig.has('caller_id_trusted') ? CALLER_ID_NOTE
       : a.pattern.id === 'family' ? 'Even a voice you know can be copied from a short clip on the internet.'
         : `I understand. ${a.reason}`
-    return { kind: 'comment', say: `${note} ${CLOSING}`, brief: brief('comment', ['Answer their remark in one short sentence, consistent with the verdict already given.', `Key fact: ${note}`, `Then ask: "${CLOSING}"`]) }
+    // Facts and advice after the verdict are spoken word for word, like the verdict itself.
+    return { kind: 'info', say: `${note} ${CLOSING}`, brief: brief('info', []) }
   }
 
-  #goodbye() {
+  #goodbye(a = null) {
+    if (a) return { kind: 'goodbye', end: true, verdict: a.verdict, pattern: a.pattern.id, step: a.step, say: `Before you go: ${OPENING[a.verdict](a)} ${a.step} Goodbye.`, brief: brief('goodbye', []) }
     return { kind: 'goodbye', end: true, say: "You're welcome. Remember: you can always hang up and call back on a number you trust. Goodbye.", brief: brief('goodbye', []) }
   }
 

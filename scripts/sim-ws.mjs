@@ -14,6 +14,8 @@ const SCENARIOS = {
     { bargeInBefore: true, then: 'But he sounded exactly like him.' },
     'No thanks, bye.',
   ],
+  paraphrase: ['A lady from the fraud people wanted the six numbers off my phone screen.', 'Where do I report this?', 'No, that is all. Bye.'],
+  government: ['I just got a strange phone call and I feel uneasy.', 'They said they were from the government.', 'They said I would be arrested today unless I paid.', 'Okay. Bye.'],
   delivery: ['UPS called about a package I ordered last week.', 'No, they just confirmed the delivery time.', "That's all, bye."],
 }
 
@@ -22,7 +24,8 @@ const pick = process.argv[3] ?? 'all'
 const token = process.env.SIM_AUTH_TOKEN ?? /TWILIO_AUTH_TOKEN=(.*)/.exec(readFileSync(new URL('../.dev.vars', import.meta.url), 'utf8'))?.[1]
 
 async function runCall(name, lines) {
-  const params = { AccountSid: 'ACsimulator', CallSid: `CAsim${Date.now()}${name}`, From: `+1555555${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`, To: '+15555550199', Direction: 'inbound', CallStatus: 'ringing' }
+  const callSid = `CA${[...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')}`
+  const params = { AccountSid: 'ACsimulator', CallSid: callSid, From: `+1555555${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`, To: '+15555550199', Direction: 'inbound', CallStatus: 'ringing' }
   const voiceUrl = `${base}/twilio/voice`
   const res = await fetch(voiceUrl, { method: 'POST', body: new URLSearchParams(params), headers: { 'X-Twilio-Signature': await signatureFor(token, voiceUrl, params) } })
   const twiml = await res.text()
@@ -39,6 +42,9 @@ async function runCall(name, lines) {
   ws.onclose = (e) => { inbox.push({ at: performance.now(), msg: { type: '__closed', code: e.code } }); wake() }
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('websocket refused')) })
   const send = (m) => ws.send(JSON.stringify(m))
+  // The live view the browser page uses: prints what the agent heard and which signs (AI = from the model).
+  const watcher = new WebSocket(`${connectUrl.replace(/\/relay.*$/, '')}/live?call=${callSid}`)
+  watcher.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === 'caller') console.log(`  heard: ${m.text} | signs: ${m.signals.join(', ')} | AI added: ${m.fromModel.join(', ') || '-'}`) }
   const next = async (ms = 15000) => {
     const deadline = performance.now() + ms
     while (!inbox.length) {
@@ -79,6 +85,7 @@ async function runCall(name, lines) {
   if (end.type !== 'end') throw new Error(`expected end, got ${end.type}`)
   console.log(`  (end: ${end.handoffData})`)
   ws.close(1000, 'sim done')
+  watcher.close()
   return turns
 }
 

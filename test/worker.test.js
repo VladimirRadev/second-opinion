@@ -130,8 +130,10 @@ const WEB = { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_API_KEY_SID: 'SK1', TWILIO_API_K
 const tokenReq = (env, { ip = '203.0.113.7', origin = HOST } = {}) => worker.fetch(new Request(`${HOST}/token`, { method: 'POST', headers: { Origin: origin, 'CF-Connecting-IP': ip } }), env)
 
 test('config tells the page whether browser calls and a phone number are available', async () => {
-  assert.deepEqual(await (await worker.fetch(new Request(`${HOST}/config`), makeEnv().env)).json(), { phone: null, browserCalls: false })
-  assert.deepEqual(await (await worker.fetch(new Request(`${HOST}/config`), makeEnv(WEB).env)).json(), { phone: '+15555550123', browserCalls: true })
+  const cfg = async (env) => (await worker.fetch(new Request(`${HOST}/config`), env)).json()
+  assert.deepEqual(await cfg(makeEnv().env), { phone: null, browserCalls: false, greeting: (await cfg(makeEnv().env)).greeting })
+  const on = await cfg(makeEnv(WEB).env)
+  assert.equal(on.phone, '+15555550123'); assert.equal(on.browserCalls, true); assert.match(on.greeting, /^Hi, this is Second Opinion/)
 })
 
 test('browser token: only from our own page, only when configured, capped per IP and per day, IP stored as a hash', async () => {

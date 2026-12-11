@@ -3,6 +3,7 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  "assets": { "directory": "./public" },
   "ai": { "binding": "AI", "remote": true },
   "durable_objects": {
     "bindings": [
@@ -12,9 +13,13 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CallSession", "Guard"] }],
   "vars": {
-    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    "MAX_CALLS_PER_CALLER_PER_DAY": "6"
+    "AI_MODEL": "@cf/meta/llama-3.1-8b-instruct-fast",
+    "NLU_MODEL": "@cf/meta/llama-3.1-8b-instruct-fast",
+    "MAX_CALLS_PER_CALLER_PER_DAY": "6",
+    "WEB_CALLS_PER_DAY": "40",
+    "PHONE_NUMBER": ""
   }
   // Secrets (wrangler secret put): TWILIO_AUTH_TOKEN, CALLER_HASH_SALT, ADMIN_TOKEN.
+  // Browser calls: TWILIO_ACCOUNT_SID, TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET, TWILIO_TWIML_APP_SID.
   // Optional: TWILIO_ACCOUNT_SID + var SUSPEND_ON_ALARM="true" to suspend the subaccount on the usage alarm.
 }
