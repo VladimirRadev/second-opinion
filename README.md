@@ -15,6 +15,7 @@ ConversationRelay**, the **Twilio Voice JavaScript SDK**, Cloudflare Workers, Du
   allow the microphone. The panel on the right shows what the agent heard (codes already removed), the warning signs it
   picked up, its verdict and how fast it answered.
 - **By phone:** the number is shown on the same page once it is live.
+- **Demo video (2:54):** https://youtu.be/GUpzM0ohRTM (three real calls through Twilio ConversationRelay).
 
 A 30-second test for judges: say *"Someone from my bank's fraud team asked me to read back the code they just texted
 me."* You should hear "Stop there: please don't share that code with anyone" at once, then the verdict and the safe
@@ -24,7 +25,7 @@ step you did not hear. Press **1** to hear the advice again, **0** to end the ca
 
 ## Why
 
-People reported losing **$3.5 billion to imposter scams in 2025**, the most-reported fraud type, and about
+People reported losing **$3.5 billion to imposter scams in 2025** (nearly one in three fraud reports were about them), and about
 **$16 billion to fraud overall**, the highest on record
 ([FTC, 15 June 2026](https://www.ftc.gov/news-events/news/press-releases/2026/06/ftc-data-show-people-reported-losing-3-point-5-billion-imposter-scams-2025)).
 The scammer's main tool is time pressure: stay on the line, act now, tell no one. The moment that decides the loss is
@@ -87,7 +88,8 @@ sequenceDiagram
    the caller already paid or shared a code, or a goodbye (with the verdict first if the caller leaves early).
 4. **Wording.** Questions are worded by Llama 3.1 8B (acknowledge in at most eight words, then the question word for
    word) and streamed sentence by sentence. Every sentence passes an output filter that blocks requests for secrets,
-   "it's safe" and role changes and removes digits. Verdicts, safe steps and facts are always the fixed text. If the
+   "it's safe" and role changes, removes digits, and drops any sentence that uses a word the caller never said
+   (apart from a short list of polite words), so the model cannot add a fact. Verdicts, safe steps and facts are always the fixed text. If the
    model is slow, failing or out of its free allowance, the fixed text is spoken: the line never goes silent.
 5. **Interruptions.** ConversationRelay stops the speech; the agent cancels the turn at once (late tokens are dropped
    by turn id), keeps only `utteranceUntilInterrupt` as what the caller heard, and if the safe step was cut off, it
@@ -104,7 +106,7 @@ sequenceDiagram
 | Caller's words to the real answer (model included) | median 0.38-0.42 s, p90 0.92-1.0 s, max 1.55 s (34 turns) | same runs, `replyMs` from the live view |
 | End of caller speech to the agent's first sound, real calls | median 0.35 s (8 turns): 5 turns 0.21-0.35 s, 3 turns 2.25-2.76 s when Twilio's turn detection waited for more speech | 3 real browser calls through Twilio ConversationRelay with recorded caller lines, `scripts/browser-call.mjs` |
 | Signal labelling, model + keyword rules | precision 0.90, recall 1.00, 15 of 18 exact | 18 labelled caller sentences, `bench/nlu` (Llama 3.3 70B with worked examples; Llama 3.1 8B alone: 0.70 / 0.70) |
-| Unit and simulator tests | 89 passing | `npm test` (Node's built-in runner, no dependencies) |
+| Unit and simulator tests | 92 passing | `npm test` (Node's built-in runner, no dependencies) |
 
 ## Safety, privacy and abuse limits
 
