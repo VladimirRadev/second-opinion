@@ -108,7 +108,9 @@ export class RelaySession {
     filler(FILLERS[this.metrics.turns % FILLERS.length])
     const t0 = this.clock.now()
     let timer
-    const timeout = new Promise((r) => { timer = this.clock.setTimeout(() => r(null), this.limits.nluMs) })
+    // After the verdict the model only looks for "I already paid" or a new story, so it gets less time.
+    const budget = this.dialogue.phase === 'wrap' ? Math.min(700, this.limits.nluMs) : this.limits.nluMs
+    const timeout = new Promise((r) => { timer = this.clock.setTimeout(() => r(null), budget) })
     const aborted = new Promise((r) => signal.addEventListener('abort', () => r(null), { once: true }))
     const question = this.dialogue.history.findLast((h) => h.role === 'assistant')?.content ?? 'Who called you, and what did they want?'
     try {

@@ -37,7 +37,7 @@ function onEvent(e) {
   if (e.type === 'interrupt') { const last = [...$('log').querySelectorAll('.agent')].at(-1); if (last) last.classList.add('interrupted'); add('note', '', 'You interrupted: it stopped talking and listened.') }
   if (e.type === 'agent') {
     add('agent', 'Second Opinion', e.text)
-    if (typeof e.replyMs === 'number') { $('latency').hidden = false; $('latency').textContent = `Answered in ${(e.replyMs / 1000).toFixed(2)} s` }
+    if (typeof e.replyMs === 'number') { $('latency').hidden = false; $('latency').textContent = e.replyMs < 20 ? 'Answered at once' : `Answered in ${(e.replyMs / 1000).toFixed(2)} s` }
     if (e.verdict) { const v = $('verdict'); v.hidden = false; v.className = `verdict ${e.verdict}`; v.textContent = VERDICT[e.verdict] ?? e.verdict }
   }
   if (e.type === 'end') add('note', '', 'Second Opinion ended the call.')
