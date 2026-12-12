@@ -4,7 +4,7 @@ import { detectSignals, assess, GENERIC, CALLER_ID_NOTE, PAYMENT } from './patte
 
 const YES = /^\s*(?:yes|yeah|yep|yup|they did|he did|she did|correct|right|uh-huh|sure|i think so|exactly)\b/i
 const NO = /^\s*(?:no|nope|nah|they didn'?t|he didn'?t|she didn'?t|not really|i don'?t think so|never)\b/i
-const END = /\b(?:bye|goodbye|that'?s all|that'?s it|nothing else|i'?m done|no,? thanks?(?: you)?)\b/i
+const END = /\b(?:bye|goodbye|that'?s all|that'?s it|that is (?:all|it)|nothing else|i'?m done|no,? thanks?(?: you)?)\b/i
 const HELLO = /^\s*(?:hi|hello|hey|hi there|hello there|yes|yeah|okay|ok|um+|uh+)[\s.,!?]*$/i
 const ACKS = ['Okay.', 'I see.', 'Thanks, that helps.', 'Got it.']
 const CLOSING = 'Is there anything else about that call you want to check?'

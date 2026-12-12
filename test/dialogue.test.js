@@ -168,3 +168,9 @@ test('a caller who says bye before the verdict still hears it and the safe step 
   const plain = new Dialogue().turn('Never mind, bye.')
   assert.match(plain.say, /^You're welcome/)
 })
+
+test('"That is all. Thank you." ends the call', () => {
+  const d = new Dialogue()
+  d.turn('Someone from my bank asked for the code they texted me')
+  assert.equal(d.turn('That is all. Thank you.').kind, 'goodbye')
+})

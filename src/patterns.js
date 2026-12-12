@@ -170,7 +170,8 @@ const has = (signals, list) => list.filter((s) => signals.has(s))
 export function topPattern(signals) {
   let best = GENERIC, bestScore = 0
   for (const p of PATTERNS) {
-    const score = 3 * has(signals, p.claims).length + 4 * has(signals, p.decisive).length + has(signals, p.boost).length
+    // Who they claimed to be outweighs one red flag: a "grandson" asking for card numbers is still a family scam.
+    const score = 5 * has(signals, p.claims).length + 4 * has(signals, p.decisive).length + has(signals, p.boost).length
     if (score > bestScore) { best = p; bestScore = score }
   }
   return best

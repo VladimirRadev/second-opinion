@@ -22,7 +22,7 @@ export class RelaySession {
     this.emit = emit
     this.clock = clock
     this.log = log
-    this.limits = { firstTokenMs: 1200, nluMs: 1200, silenceMs: 12000, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
+    this.limits = { firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
     this.dialogue = new Dialogue()
     this.turnId = 0
     this.abort = null
@@ -112,7 +112,7 @@ export class RelaySession {
     // The first story carries most of the facts, so it gets the most time; after the verdict the model only looks for
     // "I already paid" or a new story, so it gets less.
     const first = !this.dialogue.history.some((h) => h.role === 'user')
-    const budget = this.dialogue.phase === 'wrap' ? Math.min(700, this.limits.nluMs) : first ? this.limits.nluMs * 1.5 : this.limits.nluMs
+    const budget = this.dialogue.phase === 'wrap' ? Math.min(700, this.limits.nluMs) : first ? this.limits.nluMs * 1.3 : this.limits.nluMs
     const timeout = new Promise((r) => { timer = this.clock.setTimeout(() => r(null), budget) })
     const aborted = new Promise((r) => signal.addEventListener('abort', () => r(null), { once: true }))
     const question = this.dialogue.history.findLast((h) => h.role === 'assistant')?.content ?? 'Who called you, and what did they want?'

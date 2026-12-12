@@ -82,3 +82,8 @@ test('"the six numbers off my phone screen" is a code request', () => {
   assert.ok(detectSignals('A lady from the fraud people wanted the six numbers off my phone screen').has('asked_code'))
   assert.ok(detectSignals('he asked for the 6-digit code').has('asked_code'))
 })
+
+test('a family story with a request for card numbers stays a family scam', () => {
+  assert.equal(assess(new Set(['claim_family', 'pressure_secret', 'asked_card'])).pattern.id, 'family')
+  assert.equal(assess(new Set(['claim_bank', 'pay_giftcard'])).pattern.id, 'bank')
+})
