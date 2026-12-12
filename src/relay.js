@@ -1,7 +1,7 @@
 // One ConversationRelay call: turns Twilio's WebSocket messages into dialogue turns and streams the reply back.
 // Message reference: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages
 import { Dialogue } from './dialogue.js'
-import { buildMessages, checkSentence, splitSentences } from './llm.js'
+import { buildMessages, checkSentence, grounded, splitSentences } from './llm.js'
 import { redact } from './redact.js'
 import { detectSignals, DECISIVE } from './patterns.js'
 
@@ -185,6 +185,7 @@ export class RelaySession {
     let timer
     const timeout = new Promise((r) => { timer = this.clock.setTimeout(() => r('timeout'), this.limits.firstTokenMs) })
     let first = true, buf = ''
+    const sources = [...this.dialogue.history.filter((h) => h.role === 'user').map((h) => h.content), reply.say, JSON.stringify(reply.brief)].join(' ')
     try {
       const it = this.llm(messages, signal)[Symbol.asyncIterator]()
       for (;;) {
@@ -198,13 +199,13 @@ export class RelaySession {
         buf = rest
         for (const s of done) {
           const ok = checkSentence(s)
-          if (ok === null) { this.abort?.abort(); return 'filtered' }
+          if (ok === null || !grounded(ok, sources)) { this.abort?.abort(); return 'filtered' }
           say(ok)
         }
       }
       if (buf.trim()) {
         const ok = checkSentence(buf)
-        if (ok === null) return 'filtered'
+        if (ok === null || !grounded(ok, sources)) return 'filtered'
         say(ok)
       }
       return null

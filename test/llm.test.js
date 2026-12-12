@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildMessages, parseStream, checkSentence, splitSentences, workersAI } from '../src/llm.js'
+import { buildMessages, parseStream, checkSentence, splitSentences, workersAI, grounded } from '../src/llm.js'
 
 const sse = (...lines) => new ReadableStream({
   start(c) { for (const l of lines) c.enqueue(new TextEncoder().encode(l)); c.close() },
@@ -54,4 +54,10 @@ test('workersAI streams from the AI binding with the model and stops on abort', 
   assert.equal(seen.model, '@cf/test/model')
   assert.equal(seen.input.stream, true)
   assert.deepEqual(out, ['One.'])
+})
+
+test('a model sentence may only echo what the caller said', () => {
+  assert.equal(grounded("They said his parents wouldn't understand.", 'He told me not to tell his parents.'), false)
+  assert.equal(grounded("I'm so sorry to hear that your grandson is upset.", 'My grandson just called me crying.'), true)
+  assert.equal(grounded('You received a call from a UPS driver.', 'A driver from UPS just called me about a package.'), true)
 })

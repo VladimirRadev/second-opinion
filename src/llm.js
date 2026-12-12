@@ -70,6 +70,15 @@ export function checkSentence(sentence) {
   return redact(s).replace(/\[(?:number|email|secret|iban)\]/g, (m) => SPOKEN[m])
 }
 
+// Words an acknowledgement may use although the caller did not say them; every other word must echo the caller,
+// the fixed question or the brief. "They said his parents wouldn't understand" adds a fact and is dropped.
+const ALLOWED = new Set('sorry hear heard that this your they them their there said told asked wanted want called call calls about with from what were been have just really sounds sound seems upset worried scary stressful difficult hard thank thanks okay alright right received spoke talked feeling feel someone something'.split(' '))
+const stem = (w) => w.slice(0, 4)
+export function grounded(sentence, sources) {
+  const known = new Set((String(sources).toLowerCase().match(/[a-z']+/g) ?? []).map(stem))
+  return (sentence.toLowerCase().match(/[a-z']+/g) ?? []).every((w) => w.length < 4 || w.includes("'") || ALLOWED.has(w) || known.has(stem(w)))
+}
+
 // Understanding: the model labels the caller's words with signal names from the fixed list, so
 // "read back the six numbers they sent" counts as a code request even though no keyword matched.
 const NLU_RULES = `Label what a caller says about a phone call they received. Use only these labels:

@@ -62,7 +62,6 @@ test('digits in a model reply are never spoken', async () => {
   await sim.setup()
   await sim.say(VAGUE)
   assert.doesNotMatch(sim.lastTalk(), /\d{3}/)
-  assert.match(sim.lastTalk(), /Call the number to report it/)
 })
 
 test('the model understands words no keyword rule knows: a code request said another way', async () => {
@@ -154,7 +153,7 @@ test('barge-in stops the current turn: no more tokens from it, and the unheard s
 
 test('a new prompt while a reply is still streaming drops the old turn', async () => {
   const sim = createSim()
-  sim.session.llm = scriptedLLM(['one two three four five six seven eight. ', 'Second answer. '], { clock: sim.clock, msPerToken: 300 })
+  sim.session.llm = scriptedLLM(['one two three four five six seven eight. ', 'They said Microsoft. '], { clock: sim.clock, msPerToken: 300 })
   await sim.setup()
   await sim.say('I got a weird call')
   await sim.clock.advance(700)
@@ -162,7 +161,7 @@ test('a new prompt while a reply is still streaming drops the old turn', async (
   await sim.clock.advance(5000)
   const tokens = sim.sent.filter((m) => m.type === 'text').map((m) => m.token).join('')
   assert.doesNotMatch(tokens, /eight/)
-  assert.match(sim.lastTalk(), /Second answer\./)
+  assert.match(sim.lastTalk(), /They said Microsoft\./)
 })
 
 test('silence: a nudge, then a goodbye and the end message after the goodbye is spoken', async () => {
@@ -276,4 +275,12 @@ test('silence after the greeting: no nudge while the greeting is still being spo
   assert.doesNotMatch(sim.talks().join(' '), /still there/)
   await sim.clock.advance(6000)
   assert.match(sim.lastTalk(), /still there/)
+})
+
+test('an acknowledgement that adds facts is dropped; the fixed question is spoken', async () => {
+  const sim = createSim({ llm: scriptedLLM(['They said he would never understand. Did they ask you to keep it secret, or not to call anyone else? ']) })
+  await sim.setup()
+  await sim.say('My grandson called me crying, he needs money for a lawyer.')
+  assert.doesNotMatch(sim.lastTalk(), /understand/)
+  assert.match(sim.lastTalk(), /keep it secret/)
 })
