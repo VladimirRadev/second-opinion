@@ -14,7 +14,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CallSession", "Guard"] }],
   "vars": {
     "AI_MODEL": "@cf/meta/llama-3.1-8b-instruct-fast",
-    "NLU_MODEL": "@cf/meta/llama-3.1-8b-instruct-fast",
+    "NLU_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "MAX_CALLS_PER_CALLER_PER_DAY": "6",
     "WEB_CALLS_PER_DAY": "40",
     "PHONE_NUMBER": ""

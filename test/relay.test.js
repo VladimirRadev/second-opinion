@@ -83,10 +83,31 @@ test('slow or failing understanding falls back to the keyword rules within the t
     sim.session.nlu = nluOf(sim.clock)
     await sim.setup()
     await sim.say(VAGUE)
-    await sim.clock.advance(800)
-    assert.match(sim.lastTalk(), /Who did they say they were\?/)
+    await sim.clock.advance(1100)
+    assert.match(sim.lastTalk(), /^Okay\. Who did they say they were\?/)
     assert.equal(sim.talks().length, 1)
   }
+})
+
+test('a short filler is spoken at once while the model listens; the reply time counts the answer, not the filler', async () => {
+  const sim = createSim()
+  sim.session.nlu = () => new Promise((r) => sim.clock.setTimeout(() => r([]), 400))
+  await sim.setup()
+  await sim.say(VAGUE)
+  assert.equal(sim.sent[0].token, 'Okay. ', 'filler before the model answered')
+  await sim.clock.advance(500)
+  assert.match(sim.lastTalk(), /^Okay\. Who did they say they were\?/)
+  sim.session.close()
+  assert.equal(sim.logs.at(-1).replyMedianMs, 400)
+})
+
+test('no filler before a goodbye or a red flag the keyword rules heard', async () => {
+  const sim = createSim({ nlu: async () => [] })
+  await sim.setup()
+  await sim.say(BANK)
+  assert.match(sim.lastTalk(), /^Stop there/)
+  await sim.say('No, that is all, bye.')
+  assert.match(sim.lastTalk(), /^You're welcome/)
 })
 
 test('a second final prompt during understanding is joined with the first into one caller turn', async () => {

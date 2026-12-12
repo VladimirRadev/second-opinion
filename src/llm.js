@@ -3,7 +3,7 @@ import { redact } from './redact.js'
 import { LABELS } from './patterns.js'
 
 export const DEFAULT_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
-export const NLU_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
+export const NLU_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 
 const RULES = `You are "Second Opinion", a calm, warm phone assistant. A person is calling you right after a phone call they are unsure about, to find out whether it was a scam. Your words are turned into speech on a live call.
 Rules:
@@ -84,9 +84,18 @@ Only label what the caller says DID happen; skip anything they deny. A plain "ye
 
 const NLU_SCHEMA = { type: 'object', properties: { signals: { type: 'array', items: { type: 'string', enum: LABELS } } }, required: ['signals'] }
 
+const turnText = (question, text) => `Agent asked: "${String(question ?? '').slice(-300)}"\nCaller said: "${String(text ?? '').slice(0, 1200)}"`
+// Worked examples: they lift precision of the small model more than longer rules do.
+const EXAMPLES = [
+  ['Who called you, and what did they want?', 'Some woman from Wells Fargo said my account is locked and wanted the numbers they just texted me.', ['claim_bank', 'threat', 'asked_code']],
+  ['Did they ask you to keep it secret, or not to call anyone else?', 'Yeah, she did.', ['pressure_secret']],
+  ['Who called you, and what did they want?', 'My pharmacy called to say my prescription is ready.', []],
+  ['How did they want the money: cash, a courier, gift cards, or a transfer?', 'He told me to get Target cards and read him the backs, right away.', ['pay_giftcard', 'pressure_urgent']],
+]
 export const nluMessages = (question, text) => [
   { role: 'system', content: NLU_RULES },
-  { role: 'user', content: `Agent asked: "${String(question ?? '').slice(-300)}"\nCaller said: "${String(text ?? '').slice(0, 1200)}"` },
+  ...EXAMPLES.flatMap(([q, t, out]) => [{ role: 'user', content: turnText(q, t) }, { role: 'assistant', content: JSON.stringify({ signals: out }) }]),
+  { role: 'user', content: turnText(question, text) },
 ]
 
 // Accepts the model's JSON (string or object) and keeps only known label names.

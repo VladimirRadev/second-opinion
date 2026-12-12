@@ -4,10 +4,13 @@ import { Dialogue } from './dialogue.js'
 import { buildMessages, checkSentence, splitSentences } from './llm.js'
 import { redact } from './redact.js'
 import { detectSignals, DECISIVE } from './patterns.js'
+import { saysGoodbye } from './dialogue.js'
 
 const realClock = { now: () => Date.now(), setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t) }
 // Verdicts and goodbyes are spoken word for word: the advice a caller acts on is never improvised by a model.
 const TEMPLATE_ONLY = new Set(['verdict', 'info', 'goodbye', 'nudge', 'repeat'])
+// Spoken at once while the model is still listening to the caller's words, so the line never sounds dead.
+const FILLERS = ['Okay.', 'I see.', 'Alright.', 'Okay, thank you.']
 const median = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : null)
 const lastSentence = (s) => splitSentences(`${s} `).done.at(-1) ?? s
 
@@ -20,7 +23,7 @@ export class RelaySession {
     this.emit = emit
     this.clock = clock
     this.log = log
-    this.limits = { firstTokenMs: 1200, nluMs: 700, silenceMs: 12000, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
+    this.limits = { firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
     this.dialogue = new Dialogue()
     this.turnId = 0
     this.abort = null
@@ -47,17 +50,16 @@ export class RelaySession {
         return
       case 'prompt': {
         if (msg.last === false) return
-        const at = this.clock.now()
         this.heard.push(msg.voicePrompt ?? '')
-        this.#turn(async (signal) => {
+        this.#turn(async (signal, filler) => {
           const text = this.heard.join(' ')
-          const extra = await this.#understand(text, signal)
+          const extra = await this.#understand(text, signal, filler)
           if (signal.aborted) return null
           this.heard = []
           const reply = this.dialogue.turn(text, extra)
           this.emit({ type: 'caller', text: this.dialogue.history.findLast((h) => h.role === 'user')?.content ?? '', signals: [...this.dialogue.signals], fromModel: extra })
-          return { ...reply, at }
-        })
+          return reply
+        }, this.clock.now())
         return
       }
       case 'interrupt':
@@ -93,16 +95,17 @@ export class RelaySession {
     })
   }
 
-  #turn(makeReply) {
+  #turn(makeReply, at) {
     if (this.ended || this.closed) return
-    this.#run(makeReply).catch((e) => this.log({ event: 'turn_error', message: String(e?.message ?? e) }))
+    this.#run(makeReply, at).catch((e) => this.log({ event: 'turn_error', message: String(e?.message ?? e) }))
   }
 
   // The model's labels for the caller's words, or none if it is off, slow, failing, or the turn was cancelled.
-  async #understand(text, signal) {
-    if (!this.nlu || !text.trim()) return []
+  async #understand(text, signal, filler) {
+    if (!this.nlu || !text.trim() || saysGoodbye(text)) return []
     // A red flag the keyword rules already heard is answered at once: the protective sentence should not wait for the model.
     if ([...detectSignals(redact(text))].some((s) => DECISIVE.includes(s))) return []
+    filler(FILLERS[this.metrics.turns % FILLERS.length])
     const t0 = this.clock.now()
     let timer
     const timeout = new Promise((r) => { timer = this.clock.setTimeout(() => r(null), this.limits.nluMs) })
@@ -117,24 +120,26 @@ export class RelaySession {
     }
   }
 
-  async #run(makeReply) {
+  // `at`: when the caller's words arrived; replyMs measures from there to the first words of the answer (not the filler).
+  async #run(makeReply, at) {
     this.#cancel()
     this.#clear('silence')
     const id = ++this.turnId
     const ctrl = (this.abort = new AbortController())
-    const reply = await makeReply(ctrl.signal)
+    const spoken = []
+    let answerMs = null
+    const say = (text, filler = false) => {
+      if (id !== this.turnId) return
+      if (!filler && answerMs === null && at !== undefined) this.metrics.replyMs.push((answerMs = this.clock.now() - at))
+      spoken.push(text)
+      this.send({ type: 'text', token: `${text} `, last: false, interruptible: true, preemptible: true })
+    }
+    const reply = await makeReply(ctrl.signal, (text) => say(text, true))
     if (!reply || id !== this.turnId) return
     this.metrics.turns += 1
     if (reply.verdict) this.metrics.verdict = reply.verdict
     if (reply.pattern && !this.metrics.patterns.includes(reply.pattern)) this.metrics.patterns.push(reply.pattern)
 
-    const spoken = []
-    const say = (text) => {
-      if (id !== this.turnId) return
-      if (!spoken.length && reply.at !== undefined) this.metrics.replyMs.push(this.clock.now() - reply.at)
-      spoken.push(text)
-      this.send({ type: 'text', token: `${text} `, last: false, interruptible: true, preemptible: true })
-    }
     if (reply.lead) say(reply.lead)
     const before = spoken.length
     let failed = null
@@ -151,7 +156,7 @@ export class RelaySession {
     this.abort = null
     const text = spoken.join(' ')
     if (reply.kind !== 'repeat') this.dialogue.spoken(text)
-    this.emit({ type: 'agent', text, kind: reply.kind, verdict: reply.verdict ?? null, pattern: reply.pattern ?? null, replyMs: reply.at === undefined ? null : this.metrics.replyMs.at(-1) })
+    this.emit({ type: 'agent', text, kind: reply.kind, verdict: reply.verdict ?? null, pattern: reply.pattern ?? null, replyMs: answerMs })
     const speechMs = (text.split(/\s+/).length / this.limits.wordsPerSec) * 1000 + 800
     if (reply.end) {
       this.ended = true

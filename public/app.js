@@ -50,7 +50,7 @@ function watch(callSid) {
 }
 
 function setLive(on) {
-  $('dial').classList.toggle('live', on); $('dial-label').textContent = on ? 'Hang up' : 'Call Second Opinion'
+  $('dial').classList.toggle('on', on); $('dial-label').textContent = on ? 'Hang up' : 'Call Second Opinion'
   $('controls').hidden = !on; $('mute').setAttribute('aria-pressed', 'false'); $('mute').textContent = 'Mute'
   clearInterval(tick)
   if (on) { started = Date.now(); tick = setInterval(() => { const s = Math.floor((Date.now() - started) / 1000); status(`Connected ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}. Speak normally.`) }, 1000) }
