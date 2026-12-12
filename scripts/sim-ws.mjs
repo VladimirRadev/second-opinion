@@ -44,7 +44,11 @@ async function runCall(name, lines) {
   const send = (m) => ws.send(JSON.stringify(m))
   // The live view the browser page uses: prints what the agent heard and which signs (AI = from the model).
   const watcher = new WebSocket(`${connectUrl.replace(/\/relay.*$/, '')}/live?call=${callSid}`)
-  watcher.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === 'caller') console.log(`  heard: ${m.text} | signs: ${m.signals.join(', ')} | AI added: ${m.fromModel.join(', ') || '-'}`) }
+  watcher.onmessage = (e) => {
+    const m = JSON.parse(e.data)
+    if (m.type === 'caller') console.log(`  heard: ${m.text} | signs: ${m.signals.join(', ')} | AI added: ${m.fromModel.join(', ') || '-'}`)
+    if (m.type === 'agent' && typeof m.replyMs === 'number') answers.push(m.replyMs)
+  }
   const next = async (ms = 15000) => {
     const deadline = performance.now() + ms
     while (!inbox.length) {
@@ -89,7 +93,9 @@ async function runCall(name, lines) {
   return turns
 }
 
+const answers = [] // server time from the caller's words to the first words of the answer (after any filler)
 const results = {}
 for (const [name, lines] of Object.entries(SCENARIOS)) if (pick === 'all' || pick === name) results[name] = await runCall(name, lines)
 const firsts = Object.values(results).flat().map((t) => t.firstTokenMs).filter((x) => x >= 0).sort((a, b) => a - b)
-console.log(`\nSUMMARY ${JSON.stringify({ base, calls: Object.keys(results).length, turns: firsts.length, firstWordsMs: { median: firsts[firsts.length >> 1], max: firsts.at(-1) } })}`)
+answers.sort((a, b) => a - b)
+console.log(`\nSUMMARY ${JSON.stringify({ base, calls: Object.keys(results).length, turns: firsts.length, firstWordsMs: { median: firsts[firsts.length >> 1], max: firsts.at(-1) }, answerMs: { n: answers.length, median: answers[answers.length >> 1], p90: answers[Math.floor(answers.length * 0.9)], max: answers.at(-1) } })}`)

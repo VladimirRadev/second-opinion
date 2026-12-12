@@ -83,7 +83,7 @@ test('slow or failing understanding falls back to the keyword rules within the t
     sim.session.nlu = nluOf(sim.clock)
     await sim.setup()
     await sim.say(VAGUE)
-    await sim.clock.advance(1100)
+    await sim.clock.advance(1300)
     assert.match(sim.lastTalk(), /^Okay\. Who did they say they were\?/)
     assert.equal(sim.talks().length, 1)
   }

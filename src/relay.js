@@ -23,7 +23,7 @@ export class RelaySession {
     this.emit = emit
     this.clock = clock
     this.log = log
-    this.limits = { firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
+    this.limits = { firstTokenMs: 1200, nluMs: 1200, silenceMs: 12000, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
     this.dialogue = new Dialogue()
     this.turnId = 0
     this.abort = null
@@ -90,7 +90,7 @@ export class RelaySession {
       event: 'call_end', durationS: Math.round((this.clock.now() - (this.startedAt ?? this.clock.now())) / 1000),
       turns: this.metrics.turns, interrupts: this.metrics.interrupts, fallbacks: this.metrics.fallbacks,
       firstTokenMedianMs: ms[ms.length >> 1] ?? null, firstTokenMaxMs: ms.at(-1) ?? null,
-      nluMedianMs: median(this.metrics.nluMs ?? []), replyMedianMs: median(this.metrics.replyMs), replyMaxMs: Math.max(...this.metrics.replyMs, 0) || null,
+      nluMedianMs: median(this.metrics.nluMs ?? []), nluMisses: this.metrics.nluMisses ?? 0, replyMedianMs: median(this.metrics.replyMs), replyMaxMs: Math.max(...this.metrics.replyMs, 0) || null,
       verdict: this.metrics.verdict, patterns: this.metrics.patterns,
     })
   }
@@ -112,7 +112,8 @@ export class RelaySession {
     const aborted = new Promise((r) => signal.addEventListener('abort', () => r(null), { once: true }))
     const question = this.dialogue.history.findLast((h) => h.role === 'assistant')?.content ?? 'Who called you, and what did they want?'
     try {
-      const labels = await Promise.race([this.nlu(question, redact(text)).catch(() => null), timeout, aborted])
+      const labels = await Promise.race([this.nlu(question, redact(text)).catch((e) => { this.log({ event: 'nlu_error', message: String(e?.message ?? e).slice(0, 160) }); return null }), timeout, aborted])
+      if (labels === null && !signal.aborted) this.metrics.nluMisses = (this.metrics.nluMisses ?? 0) + 1
       this.metrics.nluMs = [...(this.metrics.nluMs ?? []), this.clock.now() - t0]
       return labels ?? []
     } finally {

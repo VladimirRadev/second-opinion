@@ -47,7 +47,7 @@ handlers.push((d) => {
   frameTimes.push(Date.now() - t0)
   s('Page.screencastFrameAck', { sessionId: d.params.sessionId })
 })
-await s('Page.startScreencast', { format: 'jpeg', quality: 85, maxWidth: 1440, maxHeight: 900, everyNthFrame: 1 })
+await s('Page.startScreencast', { format: 'jpeg', quality: 85, maxWidth: 1440, maxHeight: 900, everyNthFrame: Number(process.env.NTH_FRAME ?? 2) })
 
 // The fake microphone: caller lines go into a MediaStream; the recorder hears the caller and the agent.
 const wavs = lines.map((f) => ({ name: basename(f), b64: readFileSync(f).toString('base64') }))
@@ -84,7 +84,7 @@ const waitAgent = (mode, quietMs = 1300, maxMs = 60000, minMs = 0) => ev(`new Pr
     const now = performance.now(), lvl = h.level()
     if (lvl > 0.01) { if (!spoke) spokeAt = now; spoke = true; quietSince = 0 } else if (spoke && !quietSince) quietSince = now
     const done = ${JSON.stringify(mode)} === 'started' ? spoke && now - spokeAt > 2500 : spoke && quietSince && now - quietSince > ${quietMs} && now - spokeAt > ${minMs}
-    if (done || now - start > ${maxMs}) { clearInterval(iv); resolve(Math.round(now - h.recStart)) }
+    if (done || now - start > ${maxMs}) { clearInterval(iv); resolve({ at: Math.round(now - h.recStart), firstSoundMs: spoke ? Math.round(spokeAt - start) : null }) }
   }, 50)
 })`)
 const play = (i) => ev(`new Promise((resolve) => {
@@ -93,15 +93,16 @@ const play = (i) => ev(`new Promise((resolve) => {
   src.onended = () => resolve(b.name); src.start()
 })`)
 
+// voiceToVoiceMs: from the end of a caller line to the first sound of the agent's answer, as heard in the browser
+// (Twilio speech recognition, turn detection, this Worker, the model and text-to-speech together).
 const timeline = []
-for (let i = 0; i < wavs.length; i++) {
-  const at = await waitAgent(wavs[i].name.startsWith('barge-') ? 'started' : 'stopped', 1300, 60000, i === 0 ? Number(process.env.FIRST_MIN_MS ?? 15000) : 0)
-  timeline.push({ agentReadyMs: at })
-  console.log(`line ${i + 1} (${wavs[i].name}) at ${at} ms`)
+for (let i = 0; i <= wavs.length; i++) {
+  const w = await (i === wavs.length ? waitAgent('stopped', 2500, 45000) : waitAgent(wavs[i]?.name.startsWith('barge-') ? 'started' : 'stopped', 1300, 60000, i === 0 ? Number(process.env.FIRST_MIN_MS ?? 15000) : 0))
+  if (i > 0 && !wavs[i - 1].name.startsWith('barge-') && !wavs[i]?.name.startsWith('barge-')) timeline.push({ afterLine: wavs[i - 1].name, voiceToVoiceMs: w.firstSoundMs })
+  if (i === wavs.length) break
+  console.log(`line ${i + 1} (${wavs[i].name}) at ${w.at} ms`)
   await play(i)
 }
-// Let the last answer and the goodbye play, then stop.
-await waitAgent('stopped', 2500, 45000)
 await new Promise((r) => setTimeout(r, 1500))
 const b64 = await ev(`new Promise((resolve) => { const h = window.__h; h.rec.onstop = async () => { const b = new Blob(h.chunks, { type: 'audio/webm' }); const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); resolve(btoa(s)) }; h.rec.stop() })`)
 writeFileSync(join(outDir, 'call.webm'), Buffer.from(b64, 'base64'))
@@ -111,6 +112,6 @@ const view = await ev(`({ status: document.getElementById('status').textContent,
 await s('Page.stopScreencast')
 await ev(`(typeof call !== 'undefined' && call) ? (call.disconnect(), 'hung up') : 'ended'`)
 writeFileSync(join(outDir, 'timeline.json'), JSON.stringify({ pageUrl, note: 'frame time on the recording = frameTimes[i] - recordingStartsAtFrameMs', recordingStartsAtFrameMs: recStartWall - t0, marks, timeline, frameTimes, view }, null, 2))
-console.log(JSON.stringify({ frames, marks: marks.length, view }, null, 1))
+console.log(JSON.stringify({ frames, marks: marks.length, timeline, view }, null, 1))
 await send('Target.closeTarget', { targetId })
 ws.close()

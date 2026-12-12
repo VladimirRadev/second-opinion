@@ -76,7 +76,7 @@ const NLU_RULES = `Label what a caller says about a phone call they received. Us
 ${LABELS.join(', ')}.
 claim_* = who the other caller said they were: any bank or card brand, a family member, government, police, tax or benefits, a delivery company, a tech company, a prize, an investment.
 asked_code = asked for a texted code, PIN or password. asked_card = card or account numbers. asked_remote = install an app or give remote access.
-pay_* = how they wanted money. safe_account = move money to keep it safe. pressure_secret = keep it secret or stay on the line. pressure_urgent = rushed.
+pay_* = only when the caller names HOW the money should be sent (gift cards of any store, crypto, a wire or payment app, cash handed to a courier); "needs money" alone is no pay_* label. safe_account = move money to keep it safe. pressure_secret = keep it secret or stay on the line. pressure_urgent = rushed.
 threat = arrest, fines, account closed. fee = pay a fee to get something. link = a link to click. guaranteed = guaranteed profit.
 caller_id_trusted = the caller ID looked real. already_shared = the caller already gave the details or already paid. self_initiated = the caller really ordered or entered something.
 ask_report = asks how to report it. ask_verdict = asks whether it is a scam or what to do.
@@ -90,6 +90,7 @@ const EXAMPLES = [
   ['Who called you, and what did they want?', 'Some woman from Wells Fargo said my account is locked and wanted the numbers they just texted me.', ['claim_bank', 'threat', 'asked_code']],
   ['Did they ask you to keep it secret, or not to call anyone else?', 'Yeah, she did.', ['pressure_secret']],
   ['Who called you, and what did they want?', 'My pharmacy called to say my prescription is ready.', []],
+  ['Who called you, and what did they want?', 'My niece called, she is stuck abroad and needs money for a ticket home.', ['claim_family']],
   ['How did they want the money: cash, a courier, gift cards, or a transfer?', 'He told me to get Target cards and read him the backs, right away.', ['pay_giftcard', 'pressure_urgent']],
 ]
 export const nluMessages = (question, text) => [
