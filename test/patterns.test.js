@@ -77,3 +77,8 @@ test('"unless I paid" is a threat, not a payment already made', () => {
   assert.ok(!s.has('already_shared'))
   assert.ok(detectSignals('I paid them already').has('already_shared'))
 })
+
+test('"the six numbers off my phone screen" is a code request', () => {
+  assert.ok(detectSignals('A lady from the fraud people wanted the six numbers off my phone screen').has('asked_code'))
+  assert.ok(detectSignals('he asked for the 6-digit code').has('asked_code'))
+})

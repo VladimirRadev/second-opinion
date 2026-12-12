@@ -24,7 +24,7 @@ const SIGNALS = {
   claim_tech: /\b(?:microsoft|apple|amazon|netflix|google|geek squad|norton|mcafee|windows|virus|tech support|your computer|my computer)\b/,
   claim_prize: /\b(?:i won|you won|you'?ve won|winner|prize|lottery|sweepstakes|jackpot)\b/,
   claim_invest: /\b(?:invest(?:ment|ing)?|trading (?:platform|app)|double (?:your|my) money)\b/,
-  asked_code: /\b(?:code|pin|passcode|password|otp)\b|\b(?:read(?:ing)?|say(?:ing)?|giv(?:e|ing)) (?:them |him |her )?(?:back )?the (?:\w+ )?(?:numbers|digits) (?:they|he|she|that they) (?:sent|texted)/,
+  asked_code: /\b(?:code|pin|passcode|password|otp)\b|\b(?:read(?:ing)?|say(?:ing)?|giv(?:e|ing)) (?:them |him |her )?(?:back )?the (?:\w+ )?(?:numbers|digits) (?:they|he|she|that they) (?:sent|texted)|\b(?:four|five|six|eight|[4-8])[- ](?:numbers|digits|digit (?:code|number))\b|\b(?:numbers|digits) (?:off|from|on) (?:my|the) (?:phone|screen|text)/,
   asked_card: /\b(?:card number|credit card number|debit card number|cvv|cvc|numbers? on the back|expiration date|account number|routing number|bank details|online banking login)\b/,
   asked_remote: /\b(?:anydesk|teamviewer|remote (?:access|desktop|control)|screen ?shar(?:e|ing)|install (?:an |the |this |some )?(?:app|program|software)|download (?:an |the |this )?(?:app|program))\b/,
   pay_giftcard: /\b(?:gift ?cards?|itunes cards?|google play cards?|steam cards?)\b/,

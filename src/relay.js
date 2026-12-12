@@ -102,22 +102,32 @@ export class RelaySession {
 
   // The model's labels for the caller's words, or none if it is off, slow, failing, or the turn was cancelled.
   async #understand(text, signal, filler) {
-    if (!this.nlu || !text.trim() || this.dialogue.wouldEnd(text)) return []
+    const late = () => { const l = this.late ?? []; this.late = []; return l }
+    if (!this.nlu || !text.trim() || this.dialogue.wouldEnd(text)) return late()
     // A red flag the keyword rules already heard is answered at once: the protective sentence should not wait for the model.
-    if ([...detectSignals(redact(text))].some((s) => DECISIVE.includes(s))) return []
+    if ([...detectSignals(redact(text))].some((s) => DECISIVE.includes(s))) return late()
     filler(FILLERS[this.metrics.turns % FILLERS.length])
     const t0 = this.clock.now()
     let timer
-    // After the verdict the model only looks for "I already paid" or a new story, so it gets less time.
-    const budget = this.dialogue.phase === 'wrap' ? Math.min(700, this.limits.nluMs) : this.limits.nluMs
+    // The first story carries most of the facts, so it gets the most time; after the verdict the model only looks for
+    // "I already paid" or a new story, so it gets less.
+    const first = !this.dialogue.history.some((h) => h.role === 'user')
+    const budget = this.dialogue.phase === 'wrap' ? Math.min(700, this.limits.nluMs) : first ? this.limits.nluMs * 1.5 : this.limits.nluMs
     const timeout = new Promise((r) => { timer = this.clock.setTimeout(() => r(null), budget) })
     const aborted = new Promise((r) => signal.addEventListener('abort', () => r(null), { once: true }))
     const question = this.dialogue.history.findLast((h) => h.role === 'assistant')?.content ?? 'Who called you, and what did they want?'
     try {
-      const labels = await Promise.race([this.nlu(question, redact(text)).catch((e) => { this.log({ event: 'nlu_error', message: String(e?.message ?? e).slice(0, 160) }); return null }), timeout, aborted])
-      if (labels === null && !signal.aborted) this.metrics.nluMisses = (this.metrics.nluMisses ?? 0) + 1
+      const asked = this.nlu(question, redact(text)).catch((e) => { this.log({ event: 'nlu_error', message: String(e?.message ?? e).slice(0, 160) }); return null })
+      const labels = await Promise.race([asked, timeout, aborted])
+      if (labels === null && !signal.aborted) {
+        this.metrics.nluMisses = (this.metrics.nluMisses ?? 0) + 1
+        // Too late for this answer, not too late for the call: labels that arrive later join the next turn.
+        asked.then((late) => { if (late?.length) this.late = [...(this.late ?? []), ...late] })
+      }
       this.metrics.nluMs = [...(this.metrics.nluMs ?? []), this.clock.now() - t0]
-      return labels ?? []
+      const extra = [...(this.late ?? []), ...(labels ?? [])]
+      this.late = []
+      return extra
     } finally {
       this.clock.clearTimeout(timer)
     }

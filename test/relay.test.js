@@ -70,7 +70,7 @@ test('the model understands words no keyword rule knows: a code request said ano
   const nlu = async (question, text) => { calls.push({ question, text }); return ['claim_bank', 'asked_code', 'not_a_label'] }
   const sim = createSim({ nlu })
   await sim.setup()
-  await sim.say('A lady from the fraud people wanted the six numbers off my phone screen')
+  await sim.say('A lady from the fraud people wanted what my phone just showed me')
   assert.match(sim.lastTalk(), /don't share that code.*someone pretending to be your bank/)
   assert.match(calls[0].question, /Who called you/)
   sim.session.close()
@@ -83,7 +83,7 @@ test('slow or failing understanding falls back to the keyword rules within the t
     sim.session.nlu = nluOf(sim.clock)
     await sim.setup()
     await sim.say(VAGUE)
-    await sim.clock.advance(1300)
+    await sim.clock.advance(2000)
     assert.match(sim.lastTalk(), /^Okay\. Who did they say they were\?/)
     assert.equal(sim.talks().length, 1)
   }
@@ -254,4 +254,17 @@ test('a bare "hi" before the story is not answered; it joins the next words', as
   assert.match(sim.lastTalk(), /^Stop there/)
   await sim.clock.advance(60000)
   assert.ok(sim.talks().length >= 2, 'silence handling still works after a bare hi')
+})
+
+test('labels that arrive after the time limit join the next turn, so a late code request still counts', async () => {
+  const sim = createSim()
+  sim.session.nlu = () => new Promise((r) => sim.clock.setTimeout(() => r(['claim_bank', 'asked_code']), 2500))
+  await sim.setup()
+  await sim.say('A lady called and wanted something off my phone')
+  await sim.clock.advance(1900)
+  assert.match(sim.lastTalk(), /Who did they say they were\?/)
+  await sim.clock.advance(1000)
+  sim.session.nlu = async () => []
+  await sim.say('What should I do?')
+  assert.match(sim.lastTalk(), /someone pretending to be your bank/)
 })

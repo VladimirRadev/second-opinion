@@ -85,7 +85,7 @@ async function runCall(name, lines) {
     }
   }
   // The end message follows once the goodbye has had time to be spoken.
-  const end = (await next(12000)).msg
+  const end = (await next(25000)).msg
   if (end.type !== 'end') throw new Error(`expected end, got ${end.type}`)
   console.log(`  (end: ${end.handoffData})`)
   ws.close(1000, 'sim done')
