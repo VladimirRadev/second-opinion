@@ -268,3 +268,12 @@ test('labels that arrive after the time limit join the next turn, so a late code
   await sim.say('What should I do?')
   assert.match(sim.lastTalk(), /someone pretending to be your bank/)
 })
+
+test('silence after the greeting: no nudge while the greeting is still being spoken', async () => {
+  const sim = createSim()
+  await sim.setup()
+  await sim.clock.advance(20000)
+  assert.doesNotMatch(sim.talks().join(' '), /still there/)
+  await sim.clock.advance(6000)
+  assert.match(sim.lastTalk(), /still there/)
+})

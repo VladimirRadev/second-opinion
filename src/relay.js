@@ -22,7 +22,7 @@ export class RelaySession {
     this.emit = emit
     this.clock = clock
     this.log = log
-    this.limits = { firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
+    this.limits = { firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, greetingMs: 13000, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
     this.dialogue = new Dialogue()
     this.turnId = 0
     this.abort = null
@@ -44,7 +44,8 @@ export class RelaySession {
         this.started = true
         this.startedAt = this.clock.now()
         this.#timer('max', this.limits.maxCallMs, () => this.#turn(() => this.dialogue.timeUp()))
-        this.#armSilence(8000)
+        // The greeting (32 words, about 12 s at 2.6 words/s) is spoken after setup: silence counts from its end.
+        this.#armSilence(this.limits.greetingMs)
         this.log({ event: 'setup', direction: msg.direction ?? null })
         return
       case 'prompt': {
