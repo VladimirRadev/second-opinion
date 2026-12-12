@@ -5,7 +5,7 @@ import { detectSignals, assess, GENERIC, CALLER_ID_NOTE, PAYMENT } from './patte
 const YES = /^\s*(?:yes|yeah|yep|yup|they did|he did|she did|correct|right|uh-huh|sure|i think so|exactly)\b/i
 const NO = /^\s*(?:no|nope|nah|they didn'?t|he didn'?t|she didn'?t|not really|i don'?t think so|never)\b/i
 const END = /\b(?:bye|goodbye|that'?s all|that'?s it|nothing else|i'?m done|no,? thanks?(?: you)?)\b/i
-export const saysGoodbye = (text) => END.test(text)
+const HELLO = /^\s*(?:hi|hello|hey|hi there|hello there|yes|yeah|okay|ok|um+|uh+)[\s.,!?]*$/i
 const ACKS = ['Okay.', 'I see.', 'Thanks, that helps.', 'Got it.']
 const CLOSING = 'Is there anything else about that call you want to check?'
 const SENSITIVE_LEAD = "Please don't read me any codes or card numbers. I don't need them, and no one else does either."
@@ -48,6 +48,12 @@ export class Dialogue {
     this.followUps = 0
     this.assessment = null
   }
+
+  // True when these words would end the call (a goodbye, or "no" after the verdict): no model needed.
+  wouldEnd(text) { return END.test(text) || (this.phase === 'wrap' && NO.test(text) && !detectSignals(redact(text)).size) }
+
+  // A bare "hi" before the story: the caller is still starting, so wait for the rest instead of answering.
+  isOpening(text) { return HELLO.test(text) && !this.history.some((h) => h.role === 'user') }
 
   // `extra`: signal names the language model heard in the same words (it only adds, never removes).
   turn(raw, extra = []) {

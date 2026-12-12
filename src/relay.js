@@ -4,7 +4,6 @@ import { Dialogue } from './dialogue.js'
 import { buildMessages, checkSentence, splitSentences } from './llm.js'
 import { redact } from './redact.js'
 import { detectSignals, DECISIVE } from './patterns.js'
-import { saysGoodbye } from './dialogue.js'
 
 const realClock = { now: () => Date.now(), setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t) }
 // Verdicts and goodbyes are spoken word for word: the advice a caller acts on is never improvised by a model.
@@ -51,6 +50,7 @@ export class RelaySession {
       case 'prompt': {
         if (msg.last === false) return
         this.heard.push(msg.voicePrompt ?? '')
+        if (this.dialogue.isOpening(this.heard.join(' '))) { this.#armSilence(0); return }
         this.#turn(async (signal, filler) => {
           const text = this.heard.join(' ')
           const extra = await this.#understand(text, signal, filler)
@@ -102,7 +102,7 @@ export class RelaySession {
 
   // The model's labels for the caller's words, or none if it is off, slow, failing, or the turn was cancelled.
   async #understand(text, signal, filler) {
-    if (!this.nlu || !text.trim() || saysGoodbye(text)) return []
+    if (!this.nlu || !text.trim() || this.dialogue.wouldEnd(text)) return []
     // A red flag the keyword rules already heard is answered at once: the protective sentence should not wait for the model.
     if ([...detectSignals(redact(text))].some((s) => DECISIVE.includes(s))) return []
     filler(FILLERS[this.metrics.turns % FILLERS.length])

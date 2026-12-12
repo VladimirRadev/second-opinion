@@ -243,3 +243,15 @@ test('a red flag the keyword rules hear skips the model, so the protective sente
   assert.equal(asked, 0)
   assert.match(sim.lastTalk(), /^Stop there/)
 })
+
+test('a bare "hi" before the story is not answered; it joins the next words', async () => {
+  const sim = createSim()
+  await sim.setup()
+  await sim.say('Hi.')
+  assert.equal(sim.talks().length, 0)
+  await sim.say('Someone from my bank asked for the code they texted me')
+  assert.equal(sim.talks().length, 1)
+  assert.match(sim.lastTalk(), /^Stop there/)
+  await sim.clock.advance(60000)
+  assert.ok(sim.talks().length >= 2, 'silence handling still works after a bare hi')
+})
