@@ -7,6 +7,8 @@
 //   chrome --headless=new --remote-debugging-port=9445 --user-data-dir=/tmp/so-chrome --autoplay-policy=no-user-gesture-required --window-size=1440,900
 // Usage: node scripts/browser-call.mjs <pageUrl> <outDir> <line.wav> [<line.wav> ...]
 //   A file name starting with "barge-" is played 2.5 s after the agent STARTS speaking (a barge-in), not after it stops.
+//   QUIET_MS (default 1300): silence that counts as "the agent finished"; raise it when a filler and the question that
+//   follows it are more than 1.3 s apart, or the next line talks over the question.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
@@ -97,7 +99,7 @@ const play = (i) => ev(`new Promise((resolve) => {
 // (Twilio speech recognition, turn detection, this Worker, the model and text-to-speech together).
 const timeline = []
 for (let i = 0; i <= wavs.length; i++) {
-  const w = await (i === wavs.length ? waitAgent('stopped', 2500, 45000) : waitAgent(wavs[i]?.name.startsWith('barge-') ? 'started' : 'stopped', 1300, 60000, i === 0 ? Number(process.env.FIRST_MIN_MS ?? 15000) : 0))
+  const w = await (i === wavs.length ? waitAgent('stopped', 2500, 45000) : waitAgent(wavs[i]?.name.startsWith('barge-') ? 'started' : 'stopped', Number(process.env.QUIET_MS ?? 1300), 60000, i === 0 ? Number(process.env.FIRST_MIN_MS ?? 15000) : 0))
   if (i > 0 && !wavs[i - 1].name.startsWith('barge-') && !wavs[i]?.name.startsWith('barge-')) timeline.push({ afterLine: wavs[i - 1].name, voiceToVoiceMs: w.firstSoundMs })
   if (i === wavs.length) break
   console.log(`line ${i + 1} (${wavs[i].name}) at ${w.at} ms`)
