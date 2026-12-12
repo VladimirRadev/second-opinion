@@ -34,8 +34,8 @@ export function connectTwiml({ wsUrl, actionUrl, greeting }) {
   const attrs = {
     url: wsUrl, welcomeGreeting: greeting, welcomeGreetingInterruptible: 'speech', language: 'en-US',
     interruptible: 'speech', ignoreBackchannel: 'true', echoPromptFiltering: 'true', turnDetection: 'true',
-    // Measured on real calls: with the defaults a clear "Yes. He said not to tell his parents." sometimes waited 2.7 s.
-    eotThreshold: '0.7', speechTimeout: '1200',
+    // Twilio's defaults kept on purpose: eotThreshold 0.7 + speechTimeout 1200 cut "Hi. My grandson just called me
+    // crying." off from the rest of the story on a real call; a 2 s wait now and then is better than interrupting.
     dtmfDetection: 'true', applicationReconnect: 'true', hints: HINTS,
   }
   const a = Object.entries(attrs).map(([k, v]) => `${k}="${escapeXml(v)}"`).join(' ')

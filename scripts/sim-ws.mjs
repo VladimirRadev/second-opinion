@@ -14,7 +14,7 @@ const SCENARIOS = {
     { bargeInBefore: true, then: 'But he sounded exactly like him.' },
     'No thanks, bye.',
   ],
-  paraphrase: ['A lady from the fraud people wanted the six numbers off my phone screen.', 'Where do I report this?', 'No, that is all. Bye.'],
+  paraphrase: ['A man from the fraud team wanted me to tell him the message my phone just got.', 'Where do I report this?', 'No, that is all. Bye.'],
   government: ['I just got a strange phone call and I feel uneasy.', 'They said they were from the government.', 'They said I would be arrested today unless I paid.', 'Okay. Bye.'],
   delivery: ['UPS called about a package I ordered last week.', 'No, they just confirmed the delivery time.', "That's all, bye."],
 }
