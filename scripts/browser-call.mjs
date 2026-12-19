@@ -25,7 +25,7 @@ const pending = new Map(), handlers = []
 ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id) } else for (const h of handlers) h(d) }
 const send = (method, params = {}, sessionId) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params, sessionId })) })
 
-const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' })
+const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank', background: true })
 const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true })
 const s = (method, params) => send(method, params, sessionId)
 const ev = async (expression) => {

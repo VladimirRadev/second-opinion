@@ -1,0 +1,17 @@
+# Checks the public line every 6 hours through judging (until 17 Feb 2027); a failed run e-mails the repo owner.
+name: live check
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Page, health and browser-call config answer
+        run: |
+          set -eu
+          base=https://second-opinion.vladimirradev.workers.dev
+          curl -fsS --max-time 20 "$base/" | grep -q 'Second Opinion'
+          curl -fsS --max-time 20 "$base/health"
+          curl -fsS --max-time 20 "$base/config" | tee /dev/stderr | grep -q '"browserCalls":true'
