@@ -77,8 +77,10 @@ export default {
     }
 
     if (route === 'POST /twilio/usage-alarm') {
-      if (!(await signedForm(request, env))) return status(403)
-      await guard('/kill', { on: true, reason: 'usage-alarm' })
+      const p = await signedForm(request, env)
+      if (!p) return status(403)
+      // A daily Usage Trigger is a daily budget: its pause ends at the next UTC day. Any other trigger pauses until unpaused by hand.
+      await guard('/kill', { on: true, reason: p.get('Recurring') === 'daily' ? 'usage-alarm-daily' : 'usage-alarm' })
       if (env.SUSPEND_ON_ALARM === 'true' && env.TWILIO_ACCOUNT_SID) {
         // Twilio's documented circuit breaker: the (sub)account suspends itself; reversible in the Console.
         await fetch(`https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}.json`, {
@@ -112,7 +114,9 @@ export class Guard {
     const body = request.method === 'POST' ? await request.json() : {}
     const day = new Date(this.now()).toISOString().slice(0, 10)
     if (path === '/admit') {
-      if (await this.storage.get('kill')) return json({ ok: false, reason: 'paused' })
+      const kill = await this.storage.get('kill')
+      if (kill?.reason === 'usage-alarm-daily' && new Date(kill.at).toISOString().slice(0, 10) < day) await this.storage.put('kill', false)
+      else if (kill) return json({ ok: false, reason: 'paused' })
       await this.#cleanup(day)
       const key = `cap:${day}:${body.caller}`
       const n = (await this.storage.get(key)) ?? 0

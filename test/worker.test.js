@@ -122,6 +122,18 @@ test('admin endpoint needs the admin token and can unpause the line', async () =
   assert.match(await (await twilioPost(env, '/twilio/voice', CALL)).text(), /ConversationRelay/)
 })
 
+test('a daily usage alarm pauses the line until the next UTC day; a one-off alarm stays', async () => {
+  for (const [recurring, pausedNextDay] of [['daily', false], ['', true]]) {
+    const { env, guard } = makeEnv()
+    guard.now = () => Date.parse('2027-02-05T23:00:00Z')
+    await twilioPost(env, '/twilio/usage-alarm', { AccountSid: 'AC1', Recurring: recurring })
+    assert.match(await (await twilioPost(env, '/twilio/voice', CALL)).text(), /<Say>Second Opinion is paused/)
+    guard.now = () => Date.parse('2027-02-06T00:05:00Z')
+    const xml = await (await twilioPost(env, '/twilio/voice', CALL)).text()
+    assert.equal(/<Say>Second Opinion is paused/.test(xml), pausedNextDay, `Recurring=${recurring}`)
+  }
+})
+
 test('unknown paths are 404', async () => {
   assert.equal((await worker.fetch(new Request(`${HOST}/nope`), makeEnv().env)).status, 404)
 })
