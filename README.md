@@ -189,7 +189,7 @@ In the Twilio Console, point the phone number's "A call comes in" webhook and th
 ```sh
 curl -X POST "https://api.twilio.com/2010-04-01/Accounts/$TWILIO_ACCOUNT_SID/Usage/Triggers.json" \
   -u "$TWILIO_ACCOUNT_SID:$TWILIO_AUTH_TOKEN" --data-urlencode "CallbackUrl=https://<worker>/twilio/usage-alarm" \
-  --data-urlencode "UsageCategory=totalprice" --data-urlencode "TriggerValue=1.50" --data-urlencode "Recurring=daily"
+  --data-urlencode "UsageCategory=totalprice" --data-urlencode "TriggerValue=0.80" --data-urlencode "Recurring=daily"
 ```
 
 A trigger without `Recurring=daily` pauses the line until you unpause it with `POST /admin/guard {"kill": false}`.
