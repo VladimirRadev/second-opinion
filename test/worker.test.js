@@ -134,6 +134,32 @@ test('a daily usage alarm pauses the line until the next UTC day; a one-off alar
   }
 })
 
+test('a daily alarm never shortens a pause set by hand, and never suspends the account', async () => {
+  const calls = []
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async (u, init) => { calls.push(u); return new Response('{}') }
+  const { env, guard } = makeEnv({ SUSPEND_ON_ALARM: 'true' })
+  const auth = { Authorization: 'Bearer admin' }
+  guard.now = () => Date.parse('2027-02-05T10:00:00Z')
+  try {
+    await worker.fetch(new Request(`${HOST}/admin/guard`, { method: 'POST', headers: auth, body: JSON.stringify({ kill: true }) }), env)
+    await twilioPost(env, '/twilio/usage-alarm', { AccountSid: 'AC1', Recurring: 'daily' })
+  } finally { globalThis.fetch = realFetch }
+  assert.equal(calls.length, 0)
+  guard.now = () => Date.parse('2027-02-06T00:05:00Z')
+  assert.match(await (await twilioPost(env, '/twilio/voice', CALL)).text(), /<Say>Second Opinion is paused/)
+})
+
+test('admin status shows a daily alarm pause as over on the next UTC day', async () => {
+  const { env, guard } = makeEnv()
+  guard.now = () => Date.parse('2027-02-05T23:00:00Z')
+  await twilioPost(env, '/twilio/usage-alarm', { AccountSid: 'AC1', Recurring: 'daily' })
+  const status = async () => (await (await worker.fetch(new Request(`${HOST}/admin/guard`, { headers: { Authorization: 'Bearer admin' } }), env)).json()).kill
+  assert.equal(await status(), true)
+  guard.now = () => Date.parse('2027-02-06T00:05:00Z')
+  assert.equal(await status(), false)
+})
+
 test('unknown paths are 404', async () => {
   assert.equal((await worker.fetch(new Request(`${HOST}/nope`), makeEnv().env)).status, 404)
 })

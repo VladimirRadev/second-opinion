@@ -21,5 +21,5 @@
   }
   // Secrets (wrangler secret put): TWILIO_AUTH_TOKEN, CALLER_HASH_SALT, ADMIN_TOKEN.
   // Browser calls: TWILIO_ACCOUNT_SID, TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET, TWILIO_TWIML_APP_SID.
-  // Optional: TWILIO_ACCOUNT_SID + var SUSPEND_ON_ALARM="true" to suspend the subaccount on the usage alarm.
+  // Optional: TWILIO_ACCOUNT_SID + var SUSPEND_ON_ALARM="true" to suspend the subaccount on a one-off usage alarm (never on a daily one).
 }

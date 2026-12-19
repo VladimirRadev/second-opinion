@@ -80,8 +80,9 @@ export default {
       const p = await signedForm(request, env)
       if (!p) return status(403)
       // A daily Usage Trigger is a daily budget: its pause ends at the next UTC day. Any other trigger pauses until unpaused by hand.
-      await guard('/kill', { on: true, reason: p.get('Recurring') === 'daily' ? 'usage-alarm-daily' : 'usage-alarm' })
-      if (env.SUSPEND_ON_ALARM === 'true' && env.TWILIO_ACCOUNT_SID) {
+      const daily = p.get('Recurring') === 'daily'
+      await guard('/kill', { on: true, reason: daily ? 'usage-alarm-daily' : 'usage-alarm' })
+      if (!daily && env.SUSPEND_ON_ALARM === 'true' && env.TWILIO_ACCOUNT_SID) {
         // Twilio's documented circuit breaker: the (sub)account suspends itself; reversible in the Console.
         await fetch(`https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}.json`, {
           method: 'POST', body: new URLSearchParams({ Status: 'suspended' }),
@@ -114,9 +115,7 @@ export class Guard {
     const body = request.method === 'POST' ? await request.json() : {}
     const day = new Date(this.now()).toISOString().slice(0, 10)
     if (path === '/admit') {
-      const kill = await this.storage.get('kill')
-      if (kill?.reason === 'usage-alarm-daily' && new Date(kill.at).toISOString().slice(0, 10) < day) await this.storage.put('kill', false)
-      else if (kill) return json({ ok: false, reason: 'paused' })
+      if (await this.#paused(day)) return json({ ok: false, reason: 'paused' })
       await this.#cleanup(day)
       const key = `cap:${day}:${body.caller}`
       const n = (await this.storage.get(key)) ?? 0
@@ -129,14 +128,27 @@ export class Guard {
       return json({ ok: true })
     }
     if (path === '/kill') {
+      const cur = await this.storage.get('kill')
+      // A daily alarm must not turn a stronger pause (by hand, or a one-off alarm) into one that ends at midnight UTC.
+      if (body.on && body.reason === 'usage-alarm-daily' && cur && cur.reason !== 'usage-alarm-daily') return json({ kill: true })
       await this.storage.put('kill', body.on ? { at: this.now(), reason: body.reason ?? null } : false)
       return json({ kill: Boolean(body.on) })
     }
     if (path === '/status') {
       const today = await this.storage.list({ prefix: `cap:${day}:` })
-      return json({ kill: Boolean(await this.storage.get('kill')), callersToday: [...today.keys()].filter((k) => !k.includes(':global:')).length, webCallsToday: today.get(`cap:${day}:global:web`) ?? 0 })
+      return json({ kill: await this.#paused(day), callersToday: [...today.keys()].filter((k) => !k.includes(':global:')).length, webCallsToday: today.get(`cap:${day}:global:web`) ?? 0 })
     }
     return status(404)
+  }
+
+  // A pause from the daily usage alarm ends at the next UTC day; every other pause stays until lifted.
+  async #paused(day) {
+    const kill = await this.storage.get('kill')
+    if (kill?.reason === 'usage-alarm-daily' && new Date(kill.at).toISOString().slice(0, 10) < day) {
+      await this.storage.put('kill', false)
+      return false
+    }
+    return Boolean(kill)
   }
 
   // Keeps today's and yesterday's counters only.

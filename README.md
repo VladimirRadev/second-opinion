@@ -124,7 +124,7 @@ sequenceDiagram
 | End of caller speech to the agent's first sound, real calls | median 0.35 s (8 turns): 5 turns 0.21-0.35 s, 3 turns 2.25-2.76 s when Twilio's turn detection waited for more speech | 3 real browser calls through Twilio ConversationRelay with recorded caller lines, `scripts/browser-call.mjs` |
 | Signal labelling, model + keyword rules | precision 0.90, recall 1.00, 15 of 18 exact | 18 labelled caller sentences, `bench/nlu` (Llama 3.3 70B with worked examples; Llama 3.1 8B alone: 0.70 / 0.70) |
 | End of caller speech to the agent's first sound, re-check 19 Dec 2026 | 0.80 s, 1.00 s, 2.60 s (1 real browser call, 3 turns; the 2.6 s turn is the first story, which gets the longer 1.3 s model budget) | `scripts/browser-call.mjs` against the deployed line |
-| Unit and simulator tests | 93 passing, on every push in GitHub Actions | `npm test` (Node's built-in runner, no dependencies) |
+| Unit and simulator tests | 95 passing, on every push in GitHub Actions | `npm test` (Node's built-in runner, no dependencies) |
 
 ## Safety, privacy and abuse limits
 
