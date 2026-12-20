@@ -18,7 +18,7 @@ ConversationRelay**, the **Twilio Voice JavaScript SDK**, Cloudflare Workers, Du
   allow the microphone. The panel on the right shows what the agent heard (codes already removed), the warning signs it
   picked up, its verdict and how fast it answered.
 - **By phone:** the number is shown on the same page once it is live.
-- **Demo video (2:54):** https://youtu.be/GUpzM0ohRTM (three real calls through Twilio ConversationRelay).
+- **Demo video (2:53):** https://youtu.be/i0ZkcUHCL34 (three real calls through Twilio ConversationRelay).
 
 A 30-second test for judges: say *"Someone from my bank's fraud team asked me to read back the code they just texted
 me."* You should hear "Stop there: please don't share that code with anyone" at once, then the verdict and the safe
@@ -34,7 +34,7 @@ step you did not hear. Press **1** to hear the advice again, **0** to end the ca
 | Design | Red flags answered first, at most two or three questions, a verdict with one safe step, a missed step repeated after an interruption, keypad 1 and 0, gentle silence handling, a fixed-text fallback so the line never goes silent | The 30-second test above; `src/dialogue.js` |
 | Potential impact | Older adults and their families, the minute after a scam call; $3.5 billion lost to imposter scams in 2025 (FTC) | "Why" below; the demo video |
 | Innovation | Called after the call, not a call screener; the AI listens, fixed sourced rules decide; it never collects secrets and strips them before any model sees them | "What makes it different" below |
-| Presentation | Three real calls through Twilio in the video, the first one in the opening seconds | https://youtu.be/GUpzM0ohRTM |
+| Presentation | Three real calls through Twilio in the video, the first one in the opening seconds | https://youtu.be/i0ZkcUHCL34 |
 
 How Twilio powers it, in one line: the caller reaches Twilio (a phone number or the Voice JavaScript SDK in the page),
 Twilio ConversationRelay turns speech into text and our text back into speech, handles turn-taking and interruptions,
