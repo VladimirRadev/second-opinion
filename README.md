@@ -17,7 +17,7 @@ ConversationRelay**, the **Twilio Voice JavaScript SDK**, Cloudflare Workers, Du
 - **In your browser:** open **https://second-opinion.vladimirradev.workers.dev**, press *Call Second Opinion* and
   allow the microphone. The panel on the right shows what the agent heard (codes already removed), the warning signs it
   picked up, its verdict and how fast it answered.
-- **By phone:** the number is shown on the same page once it is live.
+- **By phone:** call **+1 (681) 221-5154** (a US number). At most 6 calls per caller and day, 4 minutes each.
 - **Demo video (2:53):** https://youtu.be/i0ZkcUHCL34 (three real calls through Twilio ConversationRelay).
 
 A 30-second test for judges: say *"Someone from my bank's fraud team asked me to read back the code they just texted
