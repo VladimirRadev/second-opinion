@@ -17,7 +17,7 @@
     "NLU_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "MAX_CALLS_PER_CALLER_PER_DAY": "6",
     "WEB_CALLS_PER_DAY": "40",
-    "PHONE_NUMBER": ""
+    "PHONE_NUMBER": "+16812215154"
   }
   // Secrets (wrangler secret put): TWILIO_AUTH_TOKEN, CALLER_HASH_SALT, ADMIN_TOKEN.
   // Browser calls: TWILIO_ACCOUNT_SID, TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET, TWILIO_TWIML_APP_SID.
