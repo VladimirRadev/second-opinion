@@ -1,5 +1,8 @@
 # Second Opinion
 
+[![tests](https://github.com/VladimirRadev/second-opinion/actions/workflows/ci.yml/badge.svg)](https://github.com/VladimirRadev/second-opinion/actions/workflows/ci.yml)
+[![live check](https://github.com/VladimirRadev/second-opinion/actions/workflows/live-check.yml/badge.svg)](https://github.com/VladimirRadev/second-opinion/actions/workflows/live-check.yml)
+
 **A phone line you call right after a call that felt wrong.** "Your bank" wanted the code they just texted you. Your
 "grandson" needs bail money tonight and begged you not to tell his parents. Before you act, call Second Opinion: a calm
 voice agent asks two or three short questions, matches your answers to the scam patterns published by the FTC, FCC,
@@ -15,13 +18,27 @@ ConversationRelay**, the **Twilio Voice JavaScript SDK**, Cloudflare Workers, Du
   allow the microphone. The panel on the right shows what the agent heard (codes already removed), the warning signs it
   picked up, its verdict and how fast it answered.
 - **By phone:** the number is shown on the same page once it is live.
-- **Demo video (2:54):** https://youtu.be/GUpzM0ohRTM (three real calls through Twilio ConversationRelay).
+- **Demo video (2:53):** https://youtu.be/i0ZkcUHCL34 (three real calls through Twilio ConversationRelay).
 
 A 30-second test for judges: say *"Someone from my bank's fraud team asked me to read back the code they just texted
 me."* You should hear "Stop there: please don't share that code with anyone" at once, then the verdict and the safe
 step. Then try *"My grandson called crying, he needs bail money and asked me not to tell his parents"*, answer its
 questions, and talk over the verdict with *"But he sounded exactly like him"*: it stops, answers, and repeats the safe
 step you did not hear. Press **1** to hear the advice again, **0** to end the call.
+
+## For judges: each criterion and where to see it
+
+| Criterion | What to look at | Where |
+|---|---|---|
+| Technological implementation | ConversationRelay with `interruptible="speech"`, `ignoreBackchannel`, `echoPromptFiltering`, DTMF, `applicationReconnect`, scam-vocabulary `hints`; token streaming sentence by sentence; barge-in that keeps only `utteranceUntilInterrupt`; Llama 3.3 70B labels the words within a 1.0 s budget while a filler plays | Live call, panel on the right; `src/relay.js`, `src/twilio.js`; "Measured" below |
+| Design | Red flags answered first, at most two or three questions, a verdict with one safe step, a missed step repeated after an interruption, keypad 1 and 0, gentle silence handling, a fixed-text fallback so the line never goes silent | The 30-second test above; `src/dialogue.js` |
+| Potential impact | Older adults and their families, the minute after a scam call; $3.5 billion lost to imposter scams in 2025 (FTC) | "Why" below; the demo video |
+| Innovation | Called after the call, not a call screener; the AI listens, fixed sourced rules decide; it never collects secrets and strips them before any model sees them | "What makes it different" below |
+| Presentation | Three real calls through Twilio in the video, the first one in the opening seconds | https://youtu.be/i0ZkcUHCL34 |
+
+How Twilio powers it, in one line: the caller reaches Twilio (a phone number or the Voice JavaScript SDK in the page),
+Twilio ConversationRelay turns speech into text and our text back into speech, handles turn-taking and interruptions,
+and talks to our Cloudflare Worker over one WebSocket per call.
 
 ## Why
 
@@ -106,7 +123,8 @@ sequenceDiagram
 | Caller's words to the real answer (model included) | median 0.38-0.42 s, p90 0.92-1.0 s, max 1.55 s (34 turns) | same runs, `replyMs` from the live view |
 | End of caller speech to the agent's first sound, real calls | median 0.35 s (8 turns): 5 turns 0.21-0.35 s, 3 turns 2.25-2.76 s when Twilio's turn detection waited for more speech | 3 real browser calls through Twilio ConversationRelay with recorded caller lines, `scripts/browser-call.mjs` |
 | Signal labelling, model + keyword rules | precision 0.90, recall 1.00, 15 of 18 exact | 18 labelled caller sentences, `bench/nlu` (Llama 3.3 70B with worked examples; Llama 3.1 8B alone: 0.70 / 0.70) |
-| Unit and simulator tests | 92 passing | `npm test` (Node's built-in runner, no dependencies) |
+| End of caller speech to the agent's first sound, re-check 19 Dec 2026 | 0.80 s, 1.00 s, 2.60 s (1 real browser call, 3 turns; the 2.6 s turn is the first story, which gets the longer 1.3 s model budget) | `scripts/browser-call.mjs` against the deployed line |
+| Unit and simulator tests | 95 passing, on every push in GitHub Actions | `npm test` (Node's built-in runner, no dependencies) |
 
 ## Safety, privacy and abuse limits
 
@@ -118,8 +136,9 @@ sequenceDiagram
   hurt") get "If anyone is in danger, hang up and call your local emergency number now."
 - **Abuse limits** (following Twilio's guide to securing voice agent demos): Twilio signatures checked on the webhook
   and on the WebSocket handshake; no outbound calling at all; 4-minute call cap; 6 calls per caller number per day;
-  browser tokens only from this page, 10-minute lifetime, per-IP and daily caps; a Twilio Usage Trigger posts to
-  `/twilio/usage-alarm`, which pauses the line (and can suspend the subaccount); an admin switch pauses it by hand.
+  browser tokens only from this page, 10-minute lifetime, per-IP and daily caps; a daily Twilio Usage Trigger posts to
+  `/twilio/usage-alarm`, which pauses the line for the rest of that UTC day (a daily budget, so one abuser cannot
+  spend the credit judges need later; a one-off trigger can also suspend the subaccount); an admin switch pauses it by hand.
 - **Prompt injection:** the caller's words are passed as user content, the model is told to ignore instructions in
   them, and its output only words a decision the engine already made.
 
@@ -165,7 +184,15 @@ npx wrangler deploy
 ```
 
 In the Twilio Console, point the phone number's "A call comes in" webhook and the TwiML App's Voice URL to
-`POST https://<worker>/twilio/voice`. Optionally add a Usage Trigger with the callback `https://<worker>/twilio/usage-alarm`.
+`POST https://<worker>/twilio/voice`. Add a daily Usage Trigger as a daily budget: when the day's spend passes it, the line pauses until the next UTC day.
+
+```sh
+curl -X POST "https://api.twilio.com/2010-04-01/Accounts/$TWILIO_ACCOUNT_SID/Usage/Triggers.json" \
+  -u "$TWILIO_ACCOUNT_SID:$TWILIO_AUTH_TOKEN" --data-urlencode "CallbackUrl=https://<worker>/twilio/usage-alarm" \
+  --data-urlencode "UsageCategory=totalprice" --data-urlencode "TriggerValue=0.80" --data-urlencode "Recurring=daily"
+```
+
+A trigger without `Recurring=daily` pauses the line until you unpause it with `POST /admin/guard {"kill": false}`.
 
 ## Sources
 
