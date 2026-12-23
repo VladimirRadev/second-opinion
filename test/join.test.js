@@ -60,7 +60,8 @@ test('our own warnings and greetings, echoed back by a loudspeaker, trigger noth
 test('join mode: the ears are opened, everybody is told, warnings cannot be interrupted, ordinary talk gets no answer', async () => {
   const live = [], sim = createSim({ mode: 'door', emit: (e) => live.push(e) })
   await sim.setup()
-  await sim.clock.advance(17000)
+  await sim.say('Okay.'); assert.equal(sim.sent.length, 0, 'still looking for the merge button')
+  await sim.clock.advance(13000)
   assert.deepEqual(sim.sent.map((m) => m.type), ['config', 'text'])
   assert.deepEqual(sim.sent[0].session, { partialPrompts: true, reportInputDuringAgentSpeech: 'speech', interruptible: 'none' })
   assert.match(sim.lastTalk(), /Everybody on this call can hear me/)
@@ -85,7 +86,7 @@ test('a phone caller who is alone gets the usual conversation; a voice that is n
   assert.match(alone.lastTalk(), /^Stop there: please don't share that code/)
   assert.ok(alone.sent.every((m) => m.type !== 'config'))
   const merged = createSim({ mode: 'door' })
-  await merged.setup(); await merged.say("Hello? Ma'am, who is that?")
+  await merged.setup(); await merged.say("Hello? Ma'am, are you there? Who is that?")
   assert.match(merged.lastTalk(), /Everybody on this call can hear me/)
 })
 

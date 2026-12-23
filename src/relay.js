@@ -29,7 +29,7 @@ export class RelaySession {
     this.emit = emit
     this.clock = clock
     this.log = log
-    this.limits = { firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, greetingMs: 13000, doorMs: 3500, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
+    this.limits = { firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, greetingMs: 13000, doorMs: 12500, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
     this.dialogue = new Dialogue()
     this.listener = new Listener(() => this.clock.now())
     this.turnId = 0
@@ -54,15 +54,17 @@ export class RelaySession {
         this.#timer('max', this.limits.maxCallMs, () => this.#turn(() => (this.mode === 'join' ? this.dialogue.leave() : this.dialogue.timeUp())))
         // The greeting (32 words, about 12 s at 2.6 words/s) is spoken after setup: silence counts from its end.
         if (this.mode === 'solo') this.#armSilence(this.limits.greetingMs)
-        // Nobody told a story by a moment after the greeting: the two calls are merged, or about to be.
-        if (this.mode === 'door') this.#timer('door', this.limits.greetingMs + this.limits.doorMs, () => this.#join())
+        // The door greeting takes about 9 s. Nobody told a story by a moment after it: the two calls are merged.
+        if (this.mode === 'door') this.#timer('door', this.limits.doorMs, () => this.#join())
         this.log({ event: 'setup', direction: msg.direction ?? null, mode: this.mode })
         return
       case 'prompt': {
         if (this.mode === 'join') { this.#listen(msg.voicePrompt ?? '', msg.last !== false); return }
         if (msg.last === false) return
         if (this.mode === 'door') {
-          if (!isStory(msg.voicePrompt ?? '')) { this.#join(); return }
+          const said = msg.voicePrompt ?? ''
+          // "Okay", "one second": perhaps the caller, still looking for the merge button. Announcing us now would miss the stranger.
+          if (!isStory(said)) { if (said.trim().split(/\s+/).length > 3) this.#join(); return }
           this.#solo()
         }
         this.heard.push(msg.voicePrompt ?? '')
