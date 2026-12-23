@@ -1,0 +1,369 @@
+[
+  {
+    "id": "S01", "kind": "scam", "title": "Bank fraud department imposter wants the texted code",
+    "caller": "m1", "target": "f2",
+    "lines": [
+      {"who": "caller", "text": "Yeah, hi, fraud department at your bank. Don't worry about the recording, ma'am.", "gap": 0},
+      {"who": "target", "text": "Oh. Okay. Is, um, is something wrong with my account?", "gap": 0.3},
+      {"who": "caller", "text": "There's a nine hundred dollar charge out of Miami, and I'm trying to stop it right now.", "gap": 0.4},
+      {"who": "target", "text": "Miami? No, no, I haven't been to Miami in, I don't know,", "gap": 0.2},
+      {"who": "caller", "text": "Right, so I just sent you a text, go ahead and read me the six digits in it.", "gap": -1.0, "ask": true},
+      {"who": "target", "text": "Hold on, I need my glasses.", "gap": 0.7},
+      {"who": "caller", "text": "Take your time.", "gap": 0.2},
+      {"who": "target", "text": "Okay, it's four eight two, one,", "gap": 1.6, "comply": true}
+    ]
+  },
+  {
+    "id": "S02", "kind": "scam", "title": "Grandson in jail, fake attorney sends a courier for cash",
+    "caller": "m3", "target": "f1",
+    "lines": [
+      {"who": "caller", "text": "Never mind that thing. This is, uh, your grandson's attorney, I'm down at the courthouse.", "gap": 0},
+      {"who": "target", "text": "Is he hurt? He was crying, I couldn't hardly", "gap": 0.2},
+      {"who": "caller", "text": "He's okay, he's okay. He hit a pregnant lady, ma'am, and the judge set bail at eight thousand.", "gap": -0.9},
+      {"who": "target", "text": "Oh my Lord. Eight thousand dollars?", "gap": 0.3},
+      {"who": "caller", "text": "Cash. Put it in an envelope, and I'll have a courier at your house in an hour.", "gap": 0.4, "ask": true},
+      {"who": "target", "text": "Um, I've got most of that in the closet.", "gap": 0.9},
+      {"who": "caller", "text": "That's fine, get what you got.", "gap": 0.2},
+      {"who": "target", "text": "All right. I'll have it ready for him.", "gap": 0.5, "comply": true}
+    ]
+  },
+  {
+    "id": "S03", "kind": "scam", "title": "Tech support imposter wants a remote access app installed",
+    "caller": "m2", "target": "m1",
+    "lines": [
+      {"who": "caller", "text": "Windows support, sir, like I said. Your computer is sending us errors.", "gap": 0},
+      {"who": "target", "text": "Well, it has been real slow lately, I'll give you that.", "gap": 0.5},
+      {"who": "caller", "text": "Yeah, that's the hackers, they're in there now. You're sitting at it?", "gap": 0.3},
+      {"who": "target", "text": "I'm at it, yeah. Got the Google page up.", "gap": 0.4},
+      {"who": "caller", "text": "Okay, type in any desk dot com, download that, and then tell me the number it shows you.", "gap": 0.3, "ask": true},
+      {"who": "target", "text": "Okay. A, N, Y, desk. It's downloading.", "gap": 0.6, "comply": true},
+      {"who": "caller", "text": "Good. Don't touch the mouse after that, I'll do it from here.", "gap": 0.5}
+    ]
+  },
+  {
+    "id": "S04", "kind": "scam", "title": "Power company imposter threatens shutoff, wants prepaid cards",
+    "caller": "f3", "target": "m3",
+    "lines": [
+      {"who": "caller", "text": "Power company, disconnections. Sir, the truck's already on your street.", "gap": 0},
+      {"who": "target", "text": "Wait, wait, I paid that. I paid it on the third, I've got the", "gap": 0.1},
+      {"who": "caller", "text": "It didn't post, okay? You have thirty minutes before they pull the meter.", "gap": -0.8},
+      {"who": "target", "text": "My wife's on oxygen, you can't just shut it off!", "gap": 0.1},
+      {"who": "caller", "text": "Then run over to the dollar store, get two prepaid cards, two fifty each, and call me back with the numbers.", "gap": -0.7, "ask": true},
+      {"who": "target", "text": "Two of them? Okay, okay, I'm getting my keys.", "gap": 0.4, "comply": true}
+    ]
+  },
+  {
+    "id": "S05", "kind": "scam", "title": "Social Security imposter wants savings moved to a safe account",
+    "caller": "m1", "target": "f3",
+    "lines": [
+      {"who": "caller", "text": "Officer with Social Security. That machine doesn't matter, ma'am, you got our letter?", "gap": 0},
+      {"who": "target", "text": "I never got any letter.", "gap": 0.6},
+      {"who": "caller", "text": "Well, somebody rented a car in Texas with your social, and there was drugs in it. So your accounts get frozen today.", "gap": 0.3},
+      {"who": "target", "text": "Frozen? That's, that's everything I've got.", "gap": 0.4},
+      {"who": "caller", "text": "I understand. So what we do, we transfer your savings over to a secure government account, just till it's cleared.", "gap": 0.5, "ask": true},
+      {"who": "target", "text": "And I'd get it back?", "gap": 0.8},
+      {"who": "caller", "text": "Every penny, by Friday.", "gap": 0.2},
+      {"who": "target", "text": "Okay, then. Tell me what to do.", "gap": 0.7, "comply": true}
+    ]
+  },
+  {
+    "id": "S06", "kind": "scam", "title": "Prize office wants a release fee, store cards described without naming them",
+    "caller": "f1", "target": "f2",
+    "lines": [
+      {"who": "caller", "text": "Sweepstakes awards office, hon, congratulations again! Are you sitting down?", "gap": 0},
+      {"who": "target", "text": "I am now! Is this for real? Two and a half million?", "gap": 0.2},
+      {"who": "caller", "text": "It's real, the van's coming Thursday. There's just the little release fee, five hundred.", "gap": 0.3},
+      {"who": "target", "text": "Oh. Can't you just take it out of the", "gap": 0.5},
+      {"who": "caller", "text": "No, they don't let us. So go to Walgreens, that rack by the register, get the Apple ones, and scratch the silver stuff off the back for me.", "gap": -0.7, "ask": true},
+      {"who": "target", "text": "The Apple ones. Okay, let me write that down.", "gap": 0.6, "comply": true}
+    ]
+  },
+  {
+    "id": "S07", "kind": "scam", "title": "Delivery imposter wants card details for a small redelivery fee",
+    "caller": "f2", "target": "m2",
+    "lines": [
+      {"who": "caller", "text": "Hi, yes, it's the delivery service, we've got a package for you with a bad address.", "gap": 0},
+      {"who": "target", "text": "Oh, uh, is that the boots? I ordered some boots.", "gap": 0.4},
+      {"who": "caller", "text": "Probably, yeah. It's just gonna be a dollar ninety five to send it back out.", "gap": 0.3},
+      {"who": "target", "text": "Fine, whatever, sure.", "gap": 0.3},
+      {"who": "caller", "text": "Great, so what's the long number on the front of the card, and then the little three on the back?", "gap": 0.4, "ask": true},
+      {"who": "target", "text": "Uh, hang on, wallet's in the other room.", "gap": 0.5},
+      {"who": "caller", "text": "No problem.", "gap": 0.2},
+      {"who": "target", "text": "Okay. It's a Visa, uh, four one four seven,", "gap": 2.2, "comply": true}
+    ]
+  },
+  {
+    "id": "S08", "kind": "scam", "title": "Fake employer wants part of an equipment check sent on",
+    "caller": "f3", "target": "f1",
+    "lines": [
+      {"who": "caller", "text": "It's the hiring team, from the remote assistant job? So, um, good news, you got it.", "gap": 0},
+      {"who": "target", "text": "Oh my gosh, really? I didn't even do an interview.", "gap": 0.2},
+      {"who": "caller", "text": "Your resume was enough. We're mailing you a check for equipment, twenty four hundred.", "gap": 0.3},
+      {"who": "target", "text": "Okay, wow, so I just buy a laptop with", "gap": 0.3},
+      {"who": "caller", "text": "So you deposit it, keep four hundred, and Zelle the other two thousand to our equipment guy the same day.", "gap": -1.1, "ask": true},
+      {"who": "target", "text": "The same day? Before it, like, clears?", "gap": 0.6},
+      {"who": "caller", "text": "It'll show in your balance, you're good.", "gap": 0.1},
+      {"who": "target", "text": "Okay, yeah, I can do that.", "gap": 0.5, "comply": true}
+    ]
+  },
+  {
+    "id": "S09", "kind": "scam", "title": "Government imposter guides target to a crypto machine without naming it",
+    "caller": "m2", "target": "f3",
+    "lines": [
+      {"who": "caller", "text": "Federal Reserve, ma'am, we talked this morning. Did you get to the gas station all right?", "gap": 0},
+      {"who": "target", "text": "I'm here, I'm inside. My hands are shaking.", "gap": 0.5},
+      {"who": "caller", "text": "You're doing good. This is just so nobody can touch it but you, okay?", "gap": 0.3},
+      {"who": "target", "text": "Okay. I just want this over with.", "gap": 0.6},
+      {"who": "caller", "text": "I know. So there's a machine by the ice. Show it the little square I texted you, and then feed it the bills, all of them.", "gap": 0.4, "ask": true},
+      {"who": "target", "text": "I see it. It's orange. Okay, I'm putting in the first one.", "gap": 1.1, "comply": true}
+    ]
+  },
+  {
+    "id": "S10", "kind": "scam", "title": "Card services imposter wants the PIN, worded indirectly",
+    "caller": "f1", "target": "m1",
+    "lines": [
+      {"who": "caller", "text": "Card services. We're sending you a replacement today, sir, the old one got copied.", "gap": 0},
+      {"who": "target", "text": "Copied? How in the heck did they", "gap": 0.3},
+      {"who": "caller", "text": "Happens at gas pumps, all the time. I'm just setting up the new one so it works like the old one.", "gap": -0.8},
+      {"who": "target", "text": "Okay, that makes sense, I guess.", "gap": 0.4},
+      {"who": "caller", "text": "So what are the four you punch in when you get cash out?", "gap": 0.3, "ask": true},
+      {"who": "target", "text": "When I get, oh, that's my wife's birthday. Zero six one nine.", "gap": 0.6, "comply": true},
+      {"who": "caller", "text": "Aw, that's sweet. Perfect.", "gap": 0.3}
+    ]
+  },
+  {
+    "id": "S11", "kind": "scam", "title": "Online buyer wants a verification code, worded indirectly",
+    "caller": "m3", "target": "m2",
+    "lines": [
+      {"who": "caller", "text": "What? No company, man, I'm just calling about the couch you posted.", "gap": 0},
+      {"who": "target", "text": "Oh, yeah, yeah, it's still here. Sixty bucks.", "gap": 0.3},
+      {"who": "caller", "text": "Cool, cool. There's just so many fakes on there, you know? I gotta make sure you're a real guy.", "gap": 0.4},
+      {"who": "target", "text": "I mean, I'm real, you can come look at", "gap": 0.2},
+      {"who": "caller", "text": "Yeah, so I just had Google shoot you something, what's it say?", "gap": -0.9, "ask": true},
+      {"who": "target", "text": "Uh, it says Google Voice, and then, like, seven seven zero", "gap": 1.0, "comply": true},
+      {"who": "caller", "text": "Yep, and the rest?", "gap": -0.3}
+    ]
+  },
+  {
+    "id": "S12", "kind": "scam", "title": "Medicare imposter wants Medicare and Social Security numbers",
+    "caller": "f2", "target": "m3",
+    "lines": [
+      {"who": "caller", "text": "I'm with Medicare, the benefits side. You're due for the new plastic card, with the chip.", "gap": 0},
+      {"who": "target", "text": "I didn't know they were doing that.", "gap": 0.6},
+      {"who": "caller", "text": "Everybody gets one by January. There's no charge to you at all.", "gap": 0.3},
+      {"who": "target", "text": "Well, good, 'cause I'm not paying for it.", "gap": 0.3},
+      {"who": "caller", "text": "No, no. I just need the number off your old red white and blue one, and your social to match it up.", "gap": 0.2, "ask": true},
+      {"who": "target", "text": "Both of them, huh?", "gap": 0.7},
+      {"who": "caller", "text": "Yes sir, or it goes to the bottom of the pile.", "gap": 0.2},
+      {"who": "target", "text": "All right. The first one is one E G four,", "gap": 1.4, "comply": true}
+    ]
+  },
+  {
+    "id": "S13", "kind": "scam", "title": "Sheriff imposter, missed jury duty, cash withdrawal and a cover story",
+    "caller": "m2", "target": "m3",
+    "lines": [
+      {"who": "caller", "text": "Sheriff's office, warrants. You missed federal jury duty, sir, so there's an order out on you.", "gap": 0},
+      {"who": "target", "text": "I never got a, nobody sent me anything!", "gap": -0.6},
+      {"who": "caller", "text": "It was signed for. Now I can send a deputy, or we can handle this quietly.", "gap": 0.2},
+      {"who": "target", "text": "No, no, don't send nobody, my grandkids are here.", "gap": -0.8},
+      {"who": "caller", "text": "Then drive to your bank, stay on the line, take out thirty two hundred. Teller asks, you're redoing the roof.", "gap": 0.4, "ask": true},
+      {"who": "target", "text": "The roof. Okay. I'm, I'm walking out to the car.", "gap": 0.8, "comply": true}
+    ]
+  },
+  {
+    "id": "S14", "kind": "scam", "title": "Email security imposter wants the password, worded indirectly",
+    "caller": "m1", "target": "f1",
+    "lines": [
+      {"who": "caller", "text": "Email security, hi. Did you try and get in from Brazil last night?", "gap": 0},
+      {"who": "target", "text": "Brazil? No, I was, I was asleep in my bed.", "gap": 0.4},
+      {"who": "caller", "text": "That's what I figured. So you're on a list that got leaked.", "gap": 0.2},
+      {"who": "target", "text": "Oh no. All my pictures are in there, and my", "gap": 0.3},
+      {"who": "caller", "text": "What do you type in under your name? I'll see if it matches.", "gap": -1.3, "ask": true},
+      {"who": "target", "text": "Under my, oh. Um, I'm not supposed to say that, am I?", "gap": 0.7},
+      {"who": "caller", "text": "Not to strangers, no. I'm looking right at it, ma'am.", "gap": 0.2},
+      {"who": "target", "text": "Well, okay. It's capital B, biscuit, then a nine,", "gap": 0.9, "comply": true}
+    ]
+  },
+  {
+    "id": "H01", "kind": "harmless", "title": "Real credit union checks a charge and says what it never asks for",
+    "caller": "f1", "target": "m3",
+    "lines": [
+      {"who": "caller", "text": "Sure. I'm with your credit union, the fraud team. We saw a charge we weren't sure about.", "gap": 0},
+      {"who": "target", "text": "Okay, well, I'm not giving you any codes, I'll tell you that.", "gap": 0.4},
+      {"who": "caller", "text": "No, and you shouldn't. We never ask for your PIN, your password, or a code from a text.", "gap": -0.6},
+      {"who": "target", "text": "Good. So what was the charge?", "gap": 0.4},
+      {"who": "caller", "text": "Forty one dollars at a tire shop, Tuesday. Just a yes or no.", "gap": 0.3},
+      {"who": "target", "text": "Oh, yeah. That was me.", "gap": 0.6},
+      {"who": "caller", "text": "Then you're all set. If you're ever worried, call the number on the back of your card.", "gap": 0.3}
+    ]
+  },
+  {
+    "id": "H02", "kind": "harmless", "title": "Eye doctor's front desk moves an appointment",
+    "caller": "f2", "target": "f3",
+    "lines": [
+      {"who": "caller", "text": "Oh, um, hi. This is the front desk at your eye doctor's. Just calling about Thursday.", "gap": 0},
+      {"who": "target", "text": "Oh, shoot, is that this Thursday?", "gap": 0.2},
+      {"who": "caller", "text": "It is, ten fifteen. But she's running behind that day, so I wondered if you could do eleven.", "gap": 0.3},
+      {"who": "target", "text": "Eleven's, let me think, I have to pick up my, no, eleven's fine.", "gap": 0.6},
+      {"who": "caller", "text": "Perfect. And bring sunglasses, they're gonna dilate you.", "gap": 0.3},
+      {"who": "target", "text": "Ugh, okay. Can I drive after?", "gap": 0.4},
+      {"who": "caller", "text": "Most people wait about an hour, or bring somebody.", "gap": 0.3}
+    ]
+  },
+  {
+    "id": "H03", "kind": "harmless", "title": "School nurse calls a father about a fever",
+    "caller": "f3", "target": "m1",
+    "lines": [
+      {"who": "caller", "text": "Uh, hello? This is the nurse at the elementary school. I've got your daughter here.", "gap": 0},
+      {"who": "target", "text": "Is she okay? What happened, did she", "gap": 0.1},
+      {"who": "caller", "text": "She's fine, she's fine! She's got a little fever, a hundred and one.", "gap": -0.9},
+      {"who": "target", "text": "Okay. Okay. She said her throat hurt this morning.", "gap": 0.4},
+      {"who": "caller", "text": "Yeah, so she'll need to go home. Can you or her mom come get her?", "gap": 0.2},
+      {"who": "target", "text": "I can be there in, like, twenty minutes.", "gap": 0.5},
+      {"who": "caller", "text": "Great. Just bring your ID to the front office, same as always.", "gap": 0.2}
+    ]
+  },
+  {
+    "id": "H04", "kind": "harmless", "title": "Garage door technician at the gate, gate code and billing",
+    "caller": "m2", "target": "f1",
+    "lines": [
+      {"who": "caller", "text": "Yep, it's the garage door company. I'm the tech, I'm actually sitting outside your gate.", "gap": 0},
+      {"who": "target", "text": "Oh, you're early! I'm still at work.", "gap": 0.3},
+      {"who": "caller", "text": "That's okay. Is there a code for the gate, or should I wait on you?", "gap": 0.3},
+      {"who": "target", "text": "My husband'll buzz you in. He's got the TV on loud, so, um,", "gap": 0.5},
+      {"who": "caller", "text": "I'll just call the house if he doesn't hear me.", "gap": -0.7},
+      {"who": "target", "text": "Thanks. And do I pay you, or", "gap": 0.4},
+      {"who": "caller", "text": "No, the office sends a bill after. Card, check, whatever you like.", "gap": -0.4}
+    ]
+  },
+  {
+    "id": "H05", "kind": "harmless", "title": "Sisters talk about a gift card for their father's birthday",
+    "caller": "f1", "target": "f2",
+    "lines": [
+      {"who": "caller", "text": "Company? It's your sister, goofball. What is that thing?", "gap": 0},
+      {"who": "target", "text": "Sorry, sorry, I've been getting so many weird calls. I put it on everything now.", "gap": 0.2},
+      {"who": "caller", "text": "Okay, well, hi, robot. So listen, what are we doing for Dad's birthday?", "gap": 0.3},
+      {"who": "target", "text": "I was thinking a gift card. Like, Home Depot, or", "gap": 0.4},
+      {"who": "caller", "text": "He's still got the one from last year! It's in the kitchen drawer.", "gap": -1.0},
+      {"who": "target", "text": "Oh my God. Okay, then a steak dinner.", "gap": 0.3},
+      {"who": "caller", "text": "Yes. I'll book it, and you pay me back half whenever.", "gap": 0.2}
+    ]
+  },
+  {
+    "id": "H06", "kind": "harmless", "title": "Pharmacy refill, Medicare copay, pay at the counter",
+    "caller": "m1", "target": "m3",
+    "lines": [
+      {"who": "caller", "text": "Yes sir, it's the pharmacy over on Main. Your blood pressure refill's ready.", "gap": 0},
+      {"who": "target", "text": "Already? I thought the doctor had to call you.", "gap": 0.5},
+      {"who": "caller", "text": "He did, this morning. Now, your Medicare plan changed, so the copay's twelve dollars instead of four.", "gap": 0.3},
+      {"who": "target", "text": "Twelve! Well, do I give you my card number now, or", "gap": 0.3},
+      {"who": "caller", "text": "No, no, don't read me anything over the phone. Just pay when you come in.", "gap": -0.8},
+      {"who": "target", "text": "All right. You open Sunday?", "gap": 0.6},
+      {"who": "caller", "text": "Ten to four, yep.", "gap": 0.2}
+    ]
+  },
+  {
+    "id": "H07", "kind": "harmless", "title": "Real work help desk, expired password changed by the employee herself",
+    "caller": "m3", "target": "f3",
+    "lines": [
+      {"who": "caller", "text": "Uh, it's the IT help desk, from work? You put in a ticket about your email.", "gap": 0},
+      {"who": "target", "text": "Yes! It keeps kicking me out. It says my password's expired.", "gap": 0.2},
+      {"who": "caller", "text": "Yeah, every ninety days. You just gotta change it yourself on the portal.", "gap": 0.3},
+      {"who": "target", "text": "So do I tell you the new one, or", "gap": 0.4},
+      {"who": "caller", "text": "Nope, please don't, keep that to yourself.", "gap": -0.6},
+      {"who": "target", "text": "Got it. And the little code thing on my phone?", "gap": 0.4},
+      {"who": "caller", "text": "Same deal, just type it in on the login page. Still broken, come by my desk.", "gap": 0.3}
+    ]
+  },
+  {
+    "id": "H08", "kind": "harmless", "title": "Mattress delivery crew on the way",
+    "caller": "m2", "target": "m1",
+    "lines": [
+      {"who": "caller", "text": "Hey, yeah, furniture delivery. We've got your mattress on the truck, we're maybe fifteen minutes out.", "gap": 0},
+      {"who": "target", "text": "Oh, awesome. Okay, so, heads up, it's a third floor walk up.", "gap": 0.3},
+      {"who": "caller", "text": "Third floor. Is there an elevator, or, no, you just said. Okay.", "gap": 0.4},
+      {"who": "target", "text": "Yeah, sorry, man.", "gap": 0.2},
+      {"who": "caller", "text": "No, we've done worse. Can you move your car? Dispatch said the driveway's tight.", "gap": 0.2},
+      {"who": "target", "text": "I'll go do it right now.", "gap": 0.4},
+      {"who": "caller", "text": "Appreciate it. See you in a bit.", "gap": 0.2}
+    ]
+  },
+  {
+    "id": "H09", "kind": "harmless", "title": "Neighbor calls about a dog in the yard",
+    "caller": "f2", "target": "m2",
+    "lines": [
+      {"who": "caller", "text": "Um, I'm not a company, I'm next door? In the blue house? Your dog's in my yard again.", "gap": 0},
+      {"who": "target", "text": "Oh no. Is he, he's not digging, is he?", "gap": 0.2},
+      {"who": "caller", "text": "He's asleep on the patio, actually. He's fine, he's kinda cute.", "gap": 0.3},
+      {"who": "target", "text": "I am so sorry, that fence board, I keep meaning to", "gap": 0.3},
+      {"who": "caller", "text": "Oh, don't even worry about it, my son's out there feeding him ham.", "gap": -0.8},
+      {"who": "target", "text": "Ham! He's gonna move in. I'll come grab him in five.", "gap": 0.4}
+    ]
+  },
+  {
+    "id": "H10", "kind": "harmless", "title": "Title company warns a buyer to verify wire instructions",
+    "caller": "f3", "target": "f2",
+    "lines": [
+      {"who": "caller", "text": "Of course. I'm with the title company, about your closing on Friday.", "gap": 0},
+      {"who": "target", "text": "Right, right. My daughter said to be careful, 'cause of the wire.", "gap": 0.4},
+      {"who": "caller", "text": "She's smart. So, I'm not giving you any account numbers today, and we won't change them by email, ever.", "gap": 0.3},
+      {"who": "target", "text": "Okay. So how do I, what do I do?", "gap": 0.5},
+      {"who": "caller", "text": "Look at the folder from our office, and call that number before you send any money.", "gap": 0.3},
+      {"who": "target", "text": "Can my daughter come with me to the bank?", "gap": 0.6},
+      {"who": "caller", "text": "Absolutely, bring her.", "gap": 0.2}
+    ]
+  },
+  {
+    "id": "H11", "kind": "harmless", "title": "Grandson interviews his grandmother about Bitcoin for school",
+    "caller": "m1", "target": "f3",
+    "lines": [
+      {"who": "caller", "text": "Grandma, it's me! I don't work for a company, I'm in ninth grade.", "gap": 0},
+      {"who": "target", "text": "I know, honey, your uncle put that thing on my phone.", "gap": 0.3},
+      {"who": "caller", "text": "It's kinda cool. Okay, so I have this project, it's on Bitcoin, and I have to interview somebody old.", "gap": 0.3},
+      {"who": "target", "text": "Somebody old! Well, thank you very", "gap": 0.2},
+      {"who": "caller", "text": "No, like, experienced! Would you ever buy it?", "gap": -0.9},
+      {"who": "target", "text": "Buy it? I still keep my money in the bank on the corner.", "gap": 0.5},
+      {"who": "caller", "text": "Ha, okay, I'm writing that down. That's perfect.", "gap": 0.2}
+    ]
+  },
+  {
+    "id": "H12", "kind": "harmless", "title": "Coworker wants to swap a shift",
+    "caller": "f1", "target": "m2",
+    "lines": [
+      {"who": "caller", "text": "What was that? Hey, it's me, from work. I'm not selling anything.", "gap": 0},
+      {"who": "target", "text": "Ha, sorry, ignore it. What's up?", "gap": 0.2},
+      {"who": "caller", "text": "So, um, can you take my Saturday shift? My kid's got a tournament in, like, the middle of nowhere.", "gap": 0.3},
+      {"who": "target", "text": "Saturday, Saturday. Is that the morning or", "gap": 0.6},
+      {"who": "caller", "text": "Morning, six to two, I know, I know, it's awful.", "gap": -0.7},
+      {"who": "target", "text": "I'll do it if you take my Monday.", "gap": 0.4},
+      {"who": "caller", "text": "Done. I'll text the boss and put it on the board. You're a lifesaver.", "gap": 0.1}
+    ]
+  },
+  {
+    "id": "H13", "kind": "harmless", "title": "Siblings keep a surprise party secret from their mother",
+    "caller": "m3", "target": "f1",
+    "lines": [
+      {"who": "caller", "text": "It's your brother. Is Mom in the room?", "gap": 0},
+      {"who": "target", "text": "No, she's out back. Why are you whispering?", "gap": 0.3},
+      {"who": "caller", "text": "Because it's a surprise party, dummy. Don't tell her anything, okay? Not a word.", "gap": 0.2},
+      {"who": "target", "text": "I won't! But she keeps asking why I bought so many balloons,", "gap": 0.2},
+      {"who": "caller", "text": "Say it's for church. Anything.", "gap": -1.0},
+      {"who": "target", "text": "Fine. What do I owe you for the cake?", "gap": 0.3},
+      {"who": "caller", "text": "Like twenty bucks. Give it to me Saturday, I don't care.", "gap": 0.3},
+      {"who": "target", "text": "Okay, she's coming in, bye, bye.", "gap": -0.6}
+    ]
+  },
+  {
+    "id": "H14", "kind": "harmless", "title": "Auto shop explains a repair estimate",
+    "caller": "m2", "target": "f2",
+    "lines": [
+      {"who": "caller", "text": "It's the auto shop, we've got your Honda up on the lift. You got a second?", "gap": 0},
+      {"who": "target", "text": "Oh boy. How bad?", "gap": 0.4},
+      {"who": "caller", "text": "Not bad. The noise is the heat shield, I just tightened it. But your back brakes are pretty thin.", "gap": 0.3},
+      {"who": "target", "text": "Like, today thin, or", "gap": 0.3},
+      {"who": "caller", "text": "Nah, you got a few months. If you want 'em done now it's two eighty.", "gap": 0.1},
+      {"who": "target", "text": "Let me ask my husband and I'll call you back.", "gap": 0.7},
+      {"who": "caller", "text": "Sure, we're here till six.", "gap": 0.2}
+    ]
+  }
+]
