@@ -21,12 +21,13 @@ test('a request is warned about; the same words mentioned for an honest reason a
     ['cash', 'Take out the cash today.', 'A courier will come and pick it up.'],
     ['move', 'You need to move your savings to a new account while I wait.'],
     ['remote', 'This is Microsoft, your computer has a virus.', 'Please download AnyDesk so I can take a look.'],
+    ['remote', 'This is the Windows Security Center, your computer sends us errors.', 'Open your browser and go to the page I spell for you and let the little program run.'],
     ['threat', 'This is the IRS.', 'You will be arrested tonight.'],
   ]) assert.equal(hear(...turns).find(Boolean), kind, turns.join(' / '))
   for (const turns of [
     ['We will never ask you for your PIN or a code from a text message.'], ['Never give that code to anybody.'],
     ["What's the gate code?", "It's pound, one nine seven five."], ['You choose a new password when you turn it on.'],
-    ["Let's get Mom a gift card for that garden place."], ['I can give you our office verification code.'],
+    ["Let's get Mom a gift card for that garden place."], ['I was thinking a gift card, I can pick it up on Saturday, and you pay me back.'], ['I can give you our office verification code.'],
     ['You can call the number on the back of your card.'], ['Can you confirm the last four digits of my card number?'],
     ['The courier will come between two and four.'], ['Please bring your insurance card.'], ['I moved my savings to the credit union last year.'],
     ['Call the social security office on Monday.'], ['You are not under arrest, this is the IRS help line.'],
@@ -109,6 +110,16 @@ test('the model adds what the rules miss, at the end of a sentence, one question
   assert.equal(parseAsk('{"ask":"none"}'), null); assert.equal(parseAsk('{"ask":"dance"}'), null); assert.equal(parseAsk({ ask: 'gift' }), 'gift')
 })
 
+test('the stranger cannot switch the listening off, and a model answer without a fitting word is not spoken', async () => {
+  const sim = createSim({ mode: 'join', ask: async () => 'cash' })
+  await sim.setup(); await sim.say("Hey, I'm the guy who wants the couch. No company. Just me.")
+  assert.equal(sim.session.mode, 'join')
+  await sim.say("Pay delivery driver here. I'm downstairs with your package.")
+  assert.equal(sim.talks().length, 0)
+  await sim.say('Put all the money in an envelope for him, please.')
+  assert.match(sim.lastTalk(), /Do not take out cash/)
+})
+
 test('the time limit in a merged call says goodbye to everybody', async () => {
   const sim = createSim({ mode: 'join' })
   await sim.setup(); await sim.clock.advance(4 * 60 * 1000 + 30000)
@@ -120,4 +131,10 @@ test('bench: the rules alone find the request in at least 5 of 6 development sca
   const spoke = calls.map((c) => ({ kind: c.kind, hit: hear(...c.lines.map((l) => l.text)).some(Boolean) }))
   assert.ok(spoke.filter((c) => c.kind === 'scam' && c.hit).length >= 5)
   assert.equal(spoke.filter((c) => c.kind === 'harmless' && c.hit).length, 0)
+})
+
+test('bench: 32 honest sentences full of dangerous words trigger nothing, 17 requests are all caught, word by word', () => {
+  const s = JSON.parse(readFileSync(new URL('../bench/join/sentences.json', import.meta.url), 'utf8'))
+  const spoke = (turns) => { const l = new Listener(() => 0); return turns.some((t) => t.split(' ').some((_, i, w) => l.hear(w.slice(0, i + 1).join(' '), i === w.length - 1))) }
+  assert.deepEqual(s.honest.filter(spoke), []); assert.deepEqual(s.scam.filter((t) => !spoke(t)), [])
 })

@@ -42,20 +42,28 @@ async function listen(id) {
   console.log(`${id} ${(pcm.length / 16000).toFixed(1)} s, ${events.length} updates`)
 }
 
+const inFlight = new Map()
 const answers = answersFile && existsSync(answersFile) ? JSON.parse(readFileSync(answersFile, 'utf8')) : {}
 let asked = 0
-async function answer(text) {
-  if (!(text in answers)) { asked++; [answers[text]] = await (await fetch(`http://${HOST}/`, { method: 'POST', body: JSON.stringify([text]) })).json() }
-  return answers[text]
+function answer(text) {
+  if (text in answers) return Promise.resolve(answers[text])
+  if (!inFlight.has(text)) {
+    asked++
+    inFlight.set(text, fetch(`http://${HOST}/`, { method: 'POST', body: JSON.stringify([text]) }).then((r) => r.json()).then(([a]) => {
+      if (String(a.ask).startsWith('ERR')) throw new Error(`the model failed: ${a.ask}`) // never score silence that is only an outage
+      return (answers[text] = a)
+    }))
+  }
+  return inFlight.get(text)
 }
 
 async function score(id) {
   const truth = JSON.parse(readFileSync(join(mixDir, `${id}.json`), 'utf8')), events = JSON.parse(readFileSync(join(heardDir, `${id}.json`), 'utf8'))
   const clock = new FakeClock(), spoken = [], open = new Set()
   const ask = who === 'rules' ? null : (text) => {
-    const p = answer(text).then((a) => new Promise((r) => clock.setTimeout(() => r(String(a.ask).startsWith('ERR') ? null : a.ask), a.ms)))
-    const fetched = answer(text).finally(() => open.delete(fetched)); open.add(fetched)
-    return p
+    // The virtual clock stands still until the real answer is here; then the answer arrives after the time it really took.
+    const fetched = answer(text); open.add(fetched)
+    return fetched.then((a) => new Promise((r) => { clock.setTimeout(() => r(a.ask), a.ms); open.delete(fetched) }))
   }
   const s = new RelaySession({ mode: 'join', send: () => {}, ask, clock, emit: (e) => { if (e.kind === 'warning') spoken.push({ t: clock.now() / 1000, kind: e.warned, by: e.by }) } })
   s.handle({ type: 'setup', direction: 'inbound' })

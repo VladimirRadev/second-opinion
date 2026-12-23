@@ -1,6 +1,6 @@
 // One ConversationRelay call: turns Twilio's WebSocket messages into dialogue turns and streams the reply back.
 // Message reference: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages
-import { Dialogue, JOIN_GREETING, isAlone, isStory } from './dialogue.js'
+import { Dialogue, JOIN_GREETING, isGone, isStory } from './dialogue.js'
 import { Listener } from './join.js'
 import { buildMessages, checkSentence, grounded, splitSentences } from './llm.js'
 import { redact } from './redact.js'
@@ -113,7 +113,7 @@ export class RelaySession {
   #listen(text, last) {
     if (this.ended || this.closed) return
     const at = this.clock.now()
-    if (last && isAlone(text)) { this.#solo(); this.#turn(() => this.dialogue.afterJoin(this.listener.signals), at); return }
+    if (last && isGone(text)) { this.#solo(); this.#turn(() => this.dialogue.afterJoin(this.listener.signals), at); return }
     const known = this.listener.signals.size
     const warning = this.listener.hear(text, last)
     if (last || this.listener.signals.size > known) this.emit({ type: 'heard', text: redact(text), last, signals: [...this.listener.signals] })
@@ -130,7 +130,7 @@ export class RelaySession {
     const at = this.clock.now()
     this.ask(text).then((kind) => {
       this.metrics.nluMs = [...(this.metrics.nluMs ?? []), this.clock.now() - at]
-      const warning = kind && !this.closed && this.mode === 'join' ? this.listener.warn(kind) : null
+      const warning = kind && !this.closed && this.mode === 'join' ? this.listener.warnIfHeard(kind) : null
       if (warning) this.#warn(warning, at, 'model')
     }).catch((e) => this.log({ event: 'ask_error', message: String(e?.message ?? e).slice(0, 160) })).finally(() => {
       this.asking = false
