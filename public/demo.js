@@ -137,7 +137,7 @@
     try { const ready = liveHelper(); if (call.bridge) await play(call.bridge, mine).done; helper = await ready } catch { helper = await recordedHelper(kind, mine) }
     if (!on()) { helper.close(); return }
     el('us-state').textContent = helper.live ? 'live, speaking' : 'recorded run'
-    el('demo-note').firstChild.textContent = helper.live ? 'The scammer is a computer voice. The helper is our real phone line. ' : 'The live line has used up its calls for today, so this is a recorded run. '
+    el('demo-note').firstChild.textContent = helper.live ? 'The scammer is a computer voice that follows a script. The helper is our real phone line. ' : 'The live line has used up its calls for today, so this is a recorded run. '
     if (helper.live) caption('Hello. This is Second Opinion, an automated helper. Everybody on this call can hear me, and I record nothing. Which company are you calling from?', true)
     await helper.greeted(); if (!on()) return
     if (helper.live) el('us-state').textContent = 'live, listening'
@@ -161,7 +161,7 @@
     if (!first && !second) return finish('warned', 'A miss', 'It did not speak up', 'This happens. We measure how often.')
     await play('scam-6', mine).done; if (!on()) return
     el('party').firstElementChild.className = 'gone'
-    finish('won', 'Call ended by the other side', 'The scammer hung up first', 'Your next step: call the number on the back of your card yourself.')
+    finish('won', 'Call ended by the other side', 'Our scammer hung up first', 'He follows a script. The warning did not. Your next step: call the number on the back of your card yourself.')
   }
 
   el('demo').addEventListener('click', () => run('scam'))

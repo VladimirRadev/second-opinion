@@ -28,7 +28,7 @@ main, footer { max-width: 1440px; margin: 0 auto; padding: 0 40px; }
 .steps li { display: flex; align-items: center; gap: 9px; }
 .steps b { font-weight: 800; }
 .steps i { font-style: normal; font-weight: 800; color: var(--sign); background: #fff; border-radius: 7px; width: 1.55em; height: 1.55em; display: grid; place-items: center; line-height: 1; padding-top: .16em; }
-h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.04; letter-spacing: -.02em; font-weight: 800; margin: 30px 0 12px; }
+h1 { font-size: clamp(32px, 3.75vw, 54px); line-height: 1.04; letter-spacing: -.02em; font-weight: 800; margin: 30px 0 12px; }
 .lead { max-width: 37em; color: var(--muted); font-size: 20px; margin: 0; }
 
 .handset { position: relative; height: 640px; border-radius: 46px; background: #111917; color: #fff; padding: 74px 24px 26px; display: flex; flex-direction: column; box-shadow: 0 0 0 9px #25302d, 0 24px 44px rgba(16,32,27,.22); overflow: hidden; transition: background .4s; }
