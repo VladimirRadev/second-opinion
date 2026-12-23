@@ -23,6 +23,7 @@ export const flush = async (n = 30) => { for (let i = 0; i < n; i++) await new P
 const ALLOWED = {
   text: new Set(['type', 'token', 'last', 'lang', 'interruptible', 'preemptible']),
   end: new Set(['type', 'handoffData']),
+  config: new Set(['type', 'language', 'session']),
 }
 
 // Throws like Twilio would answer with error 64107 for unknown types or fields.
@@ -51,11 +52,11 @@ export function scriptedLLM(replies, { clock, msPerToken = 0, fail } = {}) {
   return llm
 }
 
-export function createSim({ llm = null, nlu = null, emit, limits } = {}) {
+export function createSim({ llm = null, nlu = null, ask = null, mode, emit, limits } = {}) {
   const clock = new FakeClock()
   const sent = []
   const logs = []
-  const session = new RelaySession({ send: (m) => { validateOutgoing(m); sent.push(m) }, llm, nlu, emit, clock, log: (o) => logs.push(o), limits })
+  const session = new RelaySession({ send: (m) => { validateOutgoing(m); sent.push(m) }, llm, nlu, ask, mode, emit, clock, log: (o) => logs.push(o), limits })
   const talks = () => {
     const out = []; let cur = ''
     for (const m of sent) {

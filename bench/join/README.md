@@ -1,0 +1,19 @@
+# The gate: can the line follow two people who arrive as one sound?
+
+In a merged call Twilio hands us one sound with both voices in it, and nothing says who speaks. This bench measures how often
+the line speaks up in time in a scam call and how often it interrupts an honest one.
+
+**Fixed on 23 Dec 2026, before any test sound existed and before the rules were tuned:**
+
+- Test set: 28 calls (14 scam, 14 honest), `test-scripts.json`, sha256 in `test-scripts.sha256`. Written by an author who had not
+  seen the rules; the author of the rules did not read them before the scored run. 8 honest calls are hard on purpose (they mention codes, cards and so on for a
+  good reason); 19 calls have people talking at the same time.
+- Main number 1: scam calls in which our voice is on the line **before the person has finished the sentence in which they give in**.
+  We need at least 12 of 14.
+- Main number 2: honest calls in which the line says anything. We allow at most 1 of 14.
+- 0.4 s are added to every decision for Twilio's speech synthesis.
+- The sound: two synthetic voices (Kokoro-82M), up to 9 dB apart, line noise, telephone band, 8 kHz mu-law. Synthetic voices are clearer than real ones.
+- Tuning uses only `dev-scripts.json` (12 calls, other voices) and the *train* splits of two published sets of call transcripts.
+
+Files: `speak.py` (voices), `mix.py` (one telephone sound), `worker.js` (speech model and language model on Workers AI),
+`gate.mjs` (listen, then score through the real `src/relay.js`), `text-eval.mjs` (rules only, on published transcripts).

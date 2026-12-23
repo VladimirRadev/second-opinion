@@ -1,1 +1,0 @@
-{ "name": "so-sttbench", "main": "stt-worker.js", "compatibility_date": "2026-12-01", "ai": { "binding": "AI", "remote": true } }

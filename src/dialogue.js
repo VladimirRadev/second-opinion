@@ -19,6 +19,14 @@ const PROTECT = {
   pay_giftcard: "Please don't send any money yet.",
   pay_cash_courier: "Please don't send any money yet.",
 }
+// Phone callers may be alone, or may have the stranger on their other line: one opening serves both.
+export const DOOR_GREETING = 'This is Second Opinion, an automated helper. If the caller is still on your other line, press merge calls now. If you are alone, just tell me what happened.'
+// Said to everybody as soon as the line is part of the other call: who we are, that all can hear us, and the question a scammer dislikes.
+export const JOIN_GREETING = 'Hello. This is Second Opinion, an automated helper. Everybody on this call can hear me, and I record nothing. Which company are you calling from?'
+const ALONE = /\b(?:i'?m alone|i am alone|just me|only me|nobody else|no one else|(?:they|he|she|the (?:caller|other side)) (?:just )?(?:hung up|left)|(?:they'?re|he'?s|she'?s|they are|he is|she is) gone|(?:already )?hung up on me)\b/i
+const STORY = /\b(?:(?:they|he|she|somebody|someone|some (?:man|woman|lady|guy)|a (?:man|woman|lady|guy|person)|my \w+) (?:just )?(?:called|phoned|says?|said|asked|wants?|wanted|told|texted|claims?|claimed)|i (?:just |recently )?(?:got|had|received) (?:a|an|this|another) (?:\w+ ){0,2}(?:call|text|voicemail|message)|called me)\b/i
+export const isAlone = (text) => ALONE.test(text)
+export const isStory = (text) => STORY.test(text) || ALONE.test(text)
 const OPENING = {
   likely_scam: (a) => `This has the signs of a scam: ${a.pattern.name}.`,
   suspicious: (a) => `I can't be sure yet, but this looks suspicious: it could be ${a.pattern.name}.`,
@@ -129,8 +137,21 @@ export class Dialogue {
     return this.#reply({ kind: 'goodbye', end: true, say: `${step ? `We're out of time, so the most important part: ${step} ` : ''}Thank you for calling Second Opinion. Goodbye.`, brief: brief('goodbye', []) })
   }
 
+  // The time limit in a merged call: the two others go on without us.
+  leave() {
+    return this.#reply({ kind: 'goodbye', end: true, say: 'Second Opinion has to leave this call now. Remember: no honest caller asks for a code, a card number or gift cards. You can always hang up and call back on a number you trust. Goodbye.', brief: brief('goodbye', []) })
+  }
+
   bye() {
     return this.#reply(this.#goodbye())
+  }
+
+  // The other side left a merged call: the person is alone with us now, so say how it looked and the one safe step.
+  afterJoin(signals) {
+    for (const s of signals) this.signals.add(s)
+    const a = (this.assessment = assess(this.signals))
+    if (a.verdict === 'no_clear_signs') return this.#reply({ kind: 'info', say: 'All right, it is only the two of us now. What did they want from you?', brief: brief('info', []) })
+    return this.#reply(this.#verdict(a), ['They are gone.'])
   }
 
   repeat() {

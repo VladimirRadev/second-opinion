@@ -1,6 +1,7 @@
 // One ConversationRelay call: turns Twilio's WebSocket messages into dialogue turns and streams the reply back.
 // Message reference: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages
-import { Dialogue } from './dialogue.js'
+import { Dialogue, JOIN_GREETING, isAlone, isStory } from './dialogue.js'
+import { Listener } from './join.js'
 import { buildMessages, checkSentence, grounded, splitSentences } from './llm.js'
 import { redact } from './redact.js'
 import { detectSignals, DECISIVE } from './patterns.js'
@@ -10,20 +11,27 @@ const realClock = { now: () => Date.now(), setTimeout: (f, ms) => setTimeout(f, 
 const TEMPLATE_ONLY = new Set(['verdict', 'info', 'goodbye', 'nudge', 'repeat'])
 // Spoken at once while the model is still listening to the caller's words, so the line never sounds dead.
 const FILLERS = ['Okay.', 'I see.', 'Alright.', 'Okay, thank you.']
+// A merged call: transcripts word by word, ears open while the line itself speaks, and nobody can talk a warning down.
+const JOIN_CONFIG = { type: 'config', language: { code: 'en-US', speechModel: 'flux' }, session: { partialPrompts: true, reportInputDuringAgentSpeech: 'speech', interruptible: 'none' } }
 const median = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : null)
 const lastSentence = (s) => splitSentences(`${s} `).done.at(-1) ?? s
 
 export class RelaySession {
   // nlu(question, text) -> signal names; emit(event) feeds the optional live view (redacted text only).
-  constructor({ send, llm = null, nlu = null, emit = () => {}, clock = realClock, log = () => {}, limits = {} }) {
+  // mode: 'solo' = one person asks for advice; 'join' = part of a call between two people; 'door' = a phone caller who may be either.
+  // ask(text) -> what one person asks the other for, or null: the model's part of the join mode.
+  constructor({ send, llm = null, nlu = null, ask = null, mode = 'solo', emit = () => {}, clock = realClock, log = () => {}, limits = {} }) {
     this.send = send
     this.llm = llm
     this.nlu = nlu
+    this.ask = ask
+    this.mode = mode
     this.emit = emit
     this.clock = clock
     this.log = log
-    this.limits = { firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, greetingMs: 13000, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
+    this.limits = { firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, greetingMs: 13000, doorMs: 3500, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
     this.dialogue = new Dialogue()
+    this.listener = new Listener(() => this.clock.now())
     this.turnId = 0
     this.abort = null
     this.timers = {}
@@ -43,13 +51,20 @@ export class RelaySession {
         if (this.started) { this.log({ event: 'reconnect', attempt: msg.reconnectAttempt ?? null }); return }
         this.started = true
         this.startedAt = this.clock.now()
-        this.#timer('max', this.limits.maxCallMs, () => this.#turn(() => this.dialogue.timeUp()))
+        this.#timer('max', this.limits.maxCallMs, () => this.#turn(() => (this.mode === 'join' ? this.dialogue.leave() : this.dialogue.timeUp())))
         // The greeting (32 words, about 12 s at 2.6 words/s) is spoken after setup: silence counts from its end.
-        this.#armSilence(this.limits.greetingMs)
-        this.log({ event: 'setup', direction: msg.direction ?? null })
+        if (this.mode === 'solo') this.#armSilence(this.limits.greetingMs)
+        // Nobody told a story by a moment after the greeting: the two calls are merged, or about to be.
+        if (this.mode === 'door') this.#timer('door', this.limits.greetingMs + this.limits.doorMs, () => this.#join())
+        this.log({ event: 'setup', direction: msg.direction ?? null, mode: this.mode })
         return
       case 'prompt': {
+        if (this.mode === 'join') { this.#listen(msg.voicePrompt ?? '', msg.last !== false); return }
         if (msg.last === false) return
+        if (this.mode === 'door') {
+          if (!isStory(msg.voicePrompt ?? '')) { this.#join(); return }
+          this.#solo()
+        }
         this.heard.push(msg.voicePrompt ?? '')
         if (this.dialogue.isOpening(this.heard.join(' '))) { this.#armSilence(0); return }
         this.#turn(async (signal, filler) => {
@@ -81,6 +96,61 @@ export class RelaySession {
     }
   }
 
+  // From here on two people talk and the line only listens, until something is asked for that no honest caller asks for.
+  #join() {
+    this.#clear('door')
+    this.mode = 'join'
+    this.send(JOIN_CONFIG)
+    this.#speak(JOIN_GREETING, 'greeting')
+  }
+
+  #solo() {
+    this.#clear('door')
+    if (this.mode === 'join') this.send({ type: 'config', session: { partialPrompts: false, reportInputDuringAgentSpeech: 'none', interruptible: 'speech' } })
+    this.mode = 'solo'
+  }
+
+  #listen(text, last) {
+    if (this.ended || this.closed) return
+    const at = this.clock.now()
+    if (last && isAlone(text)) { this.#solo(); this.#turn(() => this.dialogue.afterJoin(this.listener.signals), at); return }
+    const known = this.listener.signals.size
+    const warning = this.listener.hear(text, last)
+    if (last || this.listener.signals.size > known) this.emit({ type: 'heard', text: redact(text), last, signals: [...this.listener.signals] })
+    if (warning) this.#warn(warning, at, 'rules')
+    else this.#askModel(last)
+  }
+
+  // The model reads along at the end of every sentence, one question at a time. It never chooses words: only which fixed warning fits.
+  #askModel(last) {
+    const text = this.listener.tail()
+    if (!this.ask || text === this.askedOf || text.split(' ').length < 6 || !(last || /[.?!]$/.test(text))) return
+    if (this.asking) { this.askAgain = last || this.askAgain; return }
+    this.asking = true; this.askedOf = text
+    const at = this.clock.now()
+    this.ask(text).then((kind) => {
+      this.metrics.nluMs = [...(this.metrics.nluMs ?? []), this.clock.now() - at]
+      const warning = kind && !this.closed && this.mode === 'join' ? this.listener.warn(kind) : null
+      if (warning) this.#warn(warning, at, 'model')
+    }).catch((e) => this.log({ event: 'ask_error', message: String(e?.message ?? e).slice(0, 160) })).finally(() => {
+      this.asking = false
+      if (this.askAgain && !this.closed) { this.askAgain = false; this.#askModel(true) }
+    })
+  }
+
+  #warn({ kind, say }, at, by) {
+    const a = this.listener.assess()
+    this.metrics.turns += 1; this.metrics.warnings = [...(this.metrics.warnings ?? []), `${kind}:${by}`]
+    this.metrics.verdict = a.verdict
+    this.#speak(say, 'warning', { warned: kind, by, replyMs: this.clock.now() - at })
+  }
+
+  // Said whole and to the end, over whoever is talking.
+  #speak(text, kind, extra = {}) {
+    this.send({ type: 'text', token: text, last: true, interruptible: false, preemptible: kind !== 'warning' })
+    this.emit({ type: 'agent', text, kind, ...extra })
+  }
+
   close() {
     if (this.closed) return
     this.closed = true
@@ -92,7 +162,7 @@ export class RelaySession {
       turns: this.metrics.turns, interrupts: this.metrics.interrupts, fallbacks: this.metrics.fallbacks,
       firstTokenMedianMs: ms[ms.length >> 1] ?? null, firstTokenMaxMs: ms.at(-1) ?? null,
       nluMedianMs: median(this.metrics.nluMs ?? []), nluMisses: this.metrics.nluMisses ?? 0, replyMedianMs: median(this.metrics.replyMs), replyMaxMs: Math.max(...this.metrics.replyMs, 0) || null,
-      verdict: this.metrics.verdict, patterns: this.metrics.patterns,
+      verdict: this.metrics.verdict, patterns: this.metrics.patterns, ...(this.metrics.warnings ? { warnings: this.metrics.warnings } : {}),
     })
   }
 
