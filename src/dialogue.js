@@ -26,7 +26,9 @@ export const JOIN_GREETING = 'Hello. This is Second Opinion, an automated helper
 const ALONE = /\b(?:i'?m alone|i am alone|just me|only me|nobody else|no one else|(?:they|he|she|the (?:caller|other side)) (?:just )?(?:hung up|left)|(?:they'?re|he'?s|she'?s|they are|he is|she is) gone|(?:already )?hung up on me)\b/i
 const STORY = /\b(?:(?:they|he|she|somebody|someone|some (?:man|woman|lady|guy)|a (?:man|woman|lady|guy|person)|my \w+) (?:just )?(?:called|phoned|says?|said|asked|wants?|wanted|told|texted|claims?|claimed)|i (?:just |recently )?(?:got|had|received) (?:a|an|this|another) (?:\w+ ){0,2}(?:call|text|voicemail|message)|called me)\b/i
 export const isAlone = (text) => ALONE.test(text)
-export const isStory = (text) => STORY.test(text) || ALONE.test(text)
+// "UPS called about a package I ordered": told ABOUT a call, to us. "Ma'am, I told you to hurry" is said TO somebody else on the line.
+const REPORTED = (t) => /\b(?:called|phoned|rang|texted|asked|told|wants?|wanted|said|claimed|pretend(?:ed|ing))\b/i.test(t) && /\b(?:me|my|i|i'?m|i'?ve)\b/i.test(t) && !/\b(?:you|your|ma'?am|sir)\b/i.test(t)
+export const isStory = (text) => STORY.test(text) || ALONE.test(text) || REPORTED(text)
 const OPENING = {
   likely_scam: (a) => `This has the signs of a scam: ${a.pattern.name}.`,
   suspicious: (a) => `I can't be sure yet, but this looks suspicious: it could be ${a.pattern.name}.`,

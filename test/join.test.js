@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Listener, ASKS } from '../src/join.js'
-import { DOOR_GREETING, JOIN_GREETING } from '../src/dialogue.js'
+import { DOOR_GREETING, JOIN_GREETING, isStory } from '../src/dialogue.js'
 import { parseAsk } from '../src/llm.js'
 import { createSim } from './sim.js'
 
@@ -86,6 +86,12 @@ test('a phone caller who is alone gets the usual conversation; a voice that is n
   const merged = createSim({ mode: 'door' })
   await merged.setup(); await merged.say("Hello? Ma'am, who is that?")
   assert.match(merged.lastTalk(), /Everybody on this call can hear me/)
+})
+
+test('door: stories told to us, and voices from the other call', () => {
+  for (const t of ['Hi. Someone from my bank just called and asked me to read them the code they texted me.', 'My grandson called me crying. He was in a car accident and needs money for a lawyer.',
+    'A man from the fraud team wanted me to tell him the message my phone just got.', 'I just got a strange phone call and I feel uneasy.', 'UPS called about a package I ordered last week.', "It's just me here.", 'They hung up already.']) assert.ok(isStory(t), t)
+  for (const t of ["Hello? Ma'am? Are you still there?", 'Who is that? What did you do?', "Ma'am, I told you, this is private.", 'Yes, this is the fraud department.', 'Grandma, who is on the phone?', 'Okay, I think you are both on now.']) assert.ok(!isStory(t), t)
 })
 
 test('the model adds what the rules miss, at the end of a sentence, one question at a time, and only from the fixed list', async () => {

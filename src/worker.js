@@ -3,10 +3,12 @@
 // workerd treats every named export as an entrypoint, so only the handler and the Durable Object classes are exported.
 import { RelaySession } from './relay.js'
 import { validSignature, connectTwiml, sayHangupTwiml, hangupTwiml, hashCaller } from './twilio.js'
-import { workersAI, workersNLU, DEFAULT_MODEL, NLU_MODEL } from './llm.js'
+import { workersAI, workersAsk, workersNLU, DEFAULT_MODEL, NLU_MODEL } from './llm.js'
+import { DOOR_GREETING, JOIN_GREETING } from './dialogue.js'
 import { voiceToken } from './token.js'
 
 const GREETING = 'Hi, this is Second Opinion, an automated helper for checking suspicious calls. You never need to tell me any codes or card numbers. Who called you, and what did they want?'
+const GREETINGS = { solo: GREETING, door: DOOR_GREETING, join: JOIN_GREETING }
 const PAUSED = 'Second Opinion is paused right now. Please hang up, and call the company yourself on a number you trust. Goodbye.'
 const CAPPED = "You've reached today's limit for this line. Please hang up, and call the company yourself on a number you trust. Goodbye."
 const WEB_CAPPED = 'Browser calls have reached their limit for today. Please try again tomorrow.'
@@ -52,7 +54,9 @@ export default {
       const admit = await (await guard('/admit', { caller })).json()
       if (!admit.ok) return xml(sayHangupTwiml(admit.reason === 'paused' ? PAUSED : CAPPED))
       const call = encodeURIComponent(p.get('CallSid') ?? '')
-      return xml(connectTwiml({ wsUrl: `wss://${url.host}/relay?call=${call}`, actionUrl: `https://${url.host}/twilio/connect-action`, greeting: GREETING }))
+      // A phone caller may be alone or may merge us into another call; the page says which of the two it wants to show.
+      const mode = !(p.get('From') ?? '').startsWith('client:') ? 'door' : p.get('mode') === 'join' ? 'join' : 'solo'
+      return xml(connectTwiml({ wsUrl: `wss://${url.host}/relay?call=${call}&mode=${mode}`, actionUrl: `https://${url.host}/twilio/connect-action`, greeting: GREETINGS[mode], join: mode === 'join' }))
     }
 
     if (route === 'POST /twilio/connect-action') return (await signedForm(request, env)) ? xml(hangupTwiml()) : status(403)
@@ -195,11 +199,14 @@ export class CallSession {
     if (this.session && !this.session.closed) this.session.setSend(send) // applicationReconnect: same call, new socket
     else {
       const { AI, AI_MODEL, NLU_MODEL: nluModel } = this.env
+      const mode = new URL(request.url).searchParams.get('mode')
       const on = AI && AI_MODEL !== 'off'
       this.session = new RelaySession({
         send,
         llm: on ? workersAI(AI, AI_MODEL || DEFAULT_MODEL) : null,
         nlu: on && nluModel !== 'off' ? workersNLU(AI, nluModel || NLU_MODEL) : null,
+        ask: on && nluModel !== 'off' ? workersAsk(AI, nluModel || NLU_MODEL) : null,
+        mode: GREETINGS[mode] ? mode : 'solo',
         emit: (e) => this.emit(e),
         log: (o) => console.log(JSON.stringify({ ...o, call: this.tag })),
       })

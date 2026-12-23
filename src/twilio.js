@@ -30,13 +30,16 @@ export const escapeXml = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&l
 const XML = '<?xml version="1.0" encoding="UTF-8"?>'
 const HINTS = 'gift card,verification code,one-time code,PIN,Zelle,Western Union,MoneyGram,AnyDesk,TeamViewer,bitcoin,crypto ATM,IRS,Social Security,Medicare,grandson,granddaughter,bail,customs fee,safe account'
 
-export function connectTwiml({ wsUrl, actionUrl, greeting }) {
+// Two people and one line: Deepgram Flux sends the transcript word by word, the line hears while it speaks, nobody talks it down.
+const JOIN = { transcriptionProvider: 'Deepgram', speechModel: 'flux', partialPrompts: 'true', reportInputDuringAgentSpeech: 'speech', interruptible: 'none', welcomeGreetingInterruptible: 'none', turnDetection: 'false' }
+
+export function connectTwiml({ wsUrl, actionUrl, greeting, join = false }) {
   const attrs = {
     url: wsUrl, welcomeGreeting: greeting, welcomeGreetingInterruptible: 'speech', language: 'en-US',
     interruptible: 'speech', ignoreBackchannel: 'true', echoPromptFiltering: 'true', turnDetection: 'true',
     // Twilio's defaults kept on purpose: eotThreshold 0.7 + speechTimeout 1200 cut "Hi. My grandson just called me
     // crying." off from the rest of the story on a real call; a 2 s wait now and then is better than interrupting.
-    dtmfDetection: 'true', applicationReconnect: 'true', hints: HINTS,
+    dtmfDetection: 'true', applicationReconnect: 'true', hints: HINTS, ...(join ? JOIN : {}),
   }
   const a = Object.entries(attrs).map(([k, v]) => `${k}="${escapeXml(v)}"`).join(' ')
   return `${XML}<Response><Connect action="${escapeXml(actionUrl)}"><ConversationRelay ${a}/></Connect></Response>`

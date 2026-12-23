@@ -53,12 +53,24 @@ test('voice webhook: signed call gets ConversationRelay TwiML for this call; onl
   assert.equal(r.status, 200)
   assert.equal(r.headers.get('content-type'), 'text/xml')
   const xml = await r.text()
-  assert.match(xml, /<ConversationRelay url="wss:\/\/second-opinion.example.workers.dev\/relay\?call=CA123"/)
+  assert.match(xml, /<ConversationRelay url="wss:\/\/second-opinion.example.workers.dev\/relay\?call=CA123&amp;mode=door"/)
   assert.match(xml, /action="https:\/\/second-opinion.example.workers.dev\/twilio\/connect-action"/)
-  assert.match(xml, /welcomeGreeting="Hi, this is Second Opinion/)
+  assert.match(xml, /welcomeGreeting="This is Second Opinion, an automated helper/)
   const keys = [...guardStorage.map.keys()].join(' ')
   assert.doesNotMatch(keys, /4155550100/)
   assert.match(keys, new RegExp(await hashCaller('salt', '+14155550100')))
+})
+
+test('the call mode: phone callers get the door greeting, the page chooses, and a merged call opens the ears', async () => {
+  const { env } = makeEnv()
+  const twiml = async (extra) => (await twilioPost(env, '/twilio/voice', { ...CALL, ...extra })).text()
+  const phone = await twiml({ mode: 'join' })
+  assert.match(phone, /mode=door/); assert.match(phone, /press merge calls now/); assert.match(phone, /interruptible="speech"/)
+  const solo = await twiml({ From: 'client:web-1' })
+  assert.match(solo, /mode=solo/); assert.match(solo, /Who called you, and what did they want/)
+  const join = await twiml({ From: 'client:web-2', mode: 'join' })
+  assert.match(join, /mode=join/); assert.match(join, /Everybody on this call can hear me/)
+  for (const a of ['interruptible="none"', 'reportInputDuringAgentSpeech="speech"', 'partialPrompts="true"', 'speechModel="flux"']) assert.ok(join.includes(a), a)
 })
 
 test('a caller over the daily cap hears a short message and the call hangs up', async () => {
