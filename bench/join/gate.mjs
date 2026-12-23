@@ -64,8 +64,8 @@ async function score(id) {
   return { id, kind: truth.kind, truth, spoken }
 }
 
-// Time from our decision to the first sound of our voice on the line (Twilio's speech synthesis): counted against us.
-const VOICE_DELAY = 0.4
+// Time from our decision to the first sound of our voice on the line. A real call measured 0.54 s (real-call.mjs, 23 Dec 2026); rounded up, against us.
+const VOICE_DELAY = 0.6
 if (cmd === 'listen') {
   mkdirSync(heardDir, { recursive: true })
   const todo = ids.filter((id) => !existsSync(join(heardDir, `${id}.json`)))

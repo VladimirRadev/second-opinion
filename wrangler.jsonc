@@ -1,5 +1,6 @@
 {
-  "name": "second-opinion",
+  // PREVIEW NAME on purpose: a deploy from this private branch must never replace the live line. Set back to "second-opinion" only for the release.
+  "name": "second-opinion-preview",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
