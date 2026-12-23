@@ -28,7 +28,12 @@
         </ol>
       </div>
       <h1>We join the call,<br>so that the scammer hangs up first.</h1>
-      <p class="lead">An automated voice says aloud who it is, asks which company is calling, and speaks up the moment somebody asks for a code, a card number or gift cards. No app and no account: your phone and your operator only have to be able to merge two calls.</p>
+      <p id="pitch" class="lead">An automated voice says aloud who it is, asks which company is calling, and speaks up the moment somebody asks for a code, a card number or gift cards. No app and no account: your phone and your operator only have to be able to merge two calls.</p>
+      <section id="heard" class="heard" hidden aria-labelledby="heard-h">
+        <h2 id="heard-h">What the line hears</h2>
+        <ol id="heard-log"></ol>
+        <p class="small">Two voices reach it as one sound. Codes are blacked out before anything else reads them.</p>
+      </section>
     </div>
 
     <div class="right">
@@ -52,12 +57,6 @@
       </div>
       <p id="demo-note" class="demo-note">The scammer is a computer voice that follows a script. The helper is our real phone line. <button id="honest" class="link" type="button">Try an honest caller</button></p>
     </div>
-  </section>
-
-  <section id="heard" class="heard" hidden aria-labelledby="heard-h">
-    <h2 id="heard-h">What the line heard</h2>
-    <p class="small">Two voices reach it as one sound. Codes are blacked out before anything else reads them.</p>
-    <ol id="heard-log"></ol>
   </section>
 
   <section id="alone" class="alone" aria-labelledby="call-h">

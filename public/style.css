@@ -66,9 +66,9 @@ h1 { font-size: clamp(32px, 3.75vw, 54px); line-height: 1.04; letter-spacing: -.
 h2 { font-size: clamp(28px, 3vw, 40px); line-height: 1.1; letter-spacing: -.015em; font-weight: 800; margin: 0 0 10px; }
 h3 { font-size: 21px; font-weight: 800; margin: 0 0 6px; }
 .small { color: var(--muted); font-size: 17px; margin: 0; }
-.heard { margin-top: 48px; }
-#heard-log { list-style: none; margin: 16px 0 0; padding: 0; border-top: 2px solid var(--ink); }
-#heard-log li { padding: 13px 0 9px; border-bottom: 1px solid var(--line); font-size: 20px; display: grid; grid-template-columns: 190px 1fr; gap: 18px; }
+.heard h2 { font-size: 21px; letter-spacing: 0; margin: 4px 0 8px; }
+#heard-log { list-style: none; margin: 0 0 10px; padding: 0; border-top: 2px solid var(--ink); }
+#heard-log li { padding: 13px 0 9px; border-bottom: 1px solid var(--line); font-size: 19px; line-height: 1.35; display: grid; grid-template-columns: 172px 1fr; gap: 18px; }
 #heard-log .t { color: var(--muted); font-size: 17px; }
 #heard-log .stop { font-weight: 800; color: var(--red); }
 .bar { background: var(--ink); color: transparent; border-radius: 3px; user-select: none; }

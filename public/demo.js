@@ -22,7 +22,8 @@
     scam: { name: 'Fraud Department', open: 'scam-1', nag: 'scam-2', bridge: 'scam-3' },
     honest: { name: 'Sam, Delivery', open: 'honest-1', nag: null, bridge: null },
   }
-  let ctx, line, speakers, me = 0, helper = null, clock = null
+  let ctx, line, speakers, me = 0, helper = null, clock = null, running = '', shown = ''
+  const recordedOnly = new URLSearchParams(location.search).has('recorded')
   const buffers = {}
 
   // ---- the handset
@@ -31,13 +32,16 @@
   function redacted(node, text) {
     node.replaceChildren(...text.split(/(\[(?:number|secret|email|iban)\])/).map((part) => {
       if (!part.startsWith('[')) return document.createTextNode(part)
-      const b = document.createElement('span'); b.className = 'bar'; b.textContent = '482159'; b.setAttribute('aria-label', 'blacked out'); return b
+      const b = document.createElement('span'); b.className = 'bar'; b.textContent = '\u2007'.repeat(6); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'blacked out'); return b
     }))
   }
   const caption = (text = '', us = false) => { el('caption').className = `caption${us ? ' us' : ''}`; redacted(el('caption'), text) }
   function heard(e) {
+    // The line sends the whole turn again as it grows; after a warning in the middle of it only the new words are shown.
+    if (e.stop) shown = running
+    else { running = e.text; if (shown && e.text.startsWith(shown)) e = { ...e, text: e.text.slice(shown.length).trim() }; if (e.last) shown = running = '' }
     if (!e.text) return
-    el('heard').hidden = false
+    el('heard').hidden = false; el('pitch').hidden = true
     const log = el('heard-log'); let li = log.lastElementChild
     if (!li || li.dataset.done || e.stop) { li = document.createElement('li'); li.append(document.createElement('span'), document.createElement('span')); li.firstChild.className = 't'; log.append(li) }
     li.firstChild.textContent = e.stop ? 'Second Opinion said' : 'On the call'
@@ -51,8 +55,8 @@
     if (!buffers[name]) { const r = await fetch(`/demo/${name}.mp3`); if (!r.ok) throw new Error(`missing sound ${name}`); buffers[name] = await ctx.decodeAudioData(await r.arrayBuffer()) }
     return buffers[name]
   }
-  function play(name, run) {
-    const src = ctx.createBufferSource(); src.buffer = buffers[name]; src.connect(speakers); src.connect(line)
+  function play(name, run, out = speakers) {
+    const src = ctx.createBufferSource(); src.buffer = buffers[name]; src.connect(out); src.connect(line)
     caption(WORDS[name] ?? '')
     const done = new Promise((r) => { src.onended = () => r(run === me) })
     src.start()
@@ -79,13 +83,14 @@
     live.onmessage = (m) => {
       const e = JSON.parse(m.data)
       if (e.type === 'heard') heard(e)
-      if (e.type === 'agent' && e.kind === 'warning') { warnings.push(e); heard({ text: e.text, stop: true }); waiting.splice(0).forEach((f) => f()) }
+      if (e.type === 'agent' && e.kind === 'warning') { warnings.push({ ...e, heardAt: performance.now() }); heard({ text: e.text, stop: true }); waiting.splice(0).forEach((f) => f()) }
     }
-    const quiet = async (max, ms = 900) => { const end = performance.now() + max; while (performance.now() < end && !(talked && performance.now() - loud > ms)) await wait(60) }
+    // Waits until our voice, first heard after `since`, has stopped again.
+    const quiet = async (max, ms, since = 0) => { const end = performance.now() + max; while (performance.now() < end && !(talked && loud > since && performance.now() - loud > ms)) await wait(60) }
     return {
       live: true, warnings,
       greeted: () => quiet(17000, 1100),
-      quiet: () => quiet(11000),
+      quiet: () => quiet(12000, 800, warnings.at(-1)?.heardAt),
       warned: async (n, max) => { const end = performance.now() + max; while (warnings.length < n && performance.now() < end) await Promise.race([new Promise((f) => waiting.push(f)), wait(200)]); return warnings[n - 1] ?? null },
       close: () => { c.disconnect(); live.close(); device.destroy() },
     }
@@ -97,12 +102,13 @@
     await Promise.all(Object.keys(said).map(clip))
     Object.assign(WORDS, said)
     const warnings = []; let talking = Promise.resolve()
-    const say = (name, warn) => { if (warn) { const e = { text: said[name] }; warnings.push(e); heard({ ...e, stop: true }) } talking = play(name, run).done }
+    const say = (name, warn) => { if (warn) { const e = { text: said[name] }; warnings.push(e); heard({ text: WORDS[name === 'help-2' ? 'scam-4' : 'scam-5'], last: true }); heard({ ...e, stop: true }) } talking = play(name, run, ctx.destination).done; caption(said[name], true) }
     return {
       live: false, warnings,
-      greeted: async () => { say('help-1'); caption(said['help-1'], true); await talking },
+      greeted: async () => { say('help-1'); await talking },
       quiet: () => talking,
-      warned: async (n) => { if (kind !== 'scam') return null; await wait(500); say(`help-${n + 1}`, true); return warnings[n - 1] },
+      // just after the request, as on the recorded call (the scammer's last words run on under it)
+      warned: async (n, max) => { if (kind !== 'scam') return null; await wait(max - 6700); if (run !== me) return null; say(`help-${n + 1}`, true); return warnings[n - 1] },
       close: () => {},
     }
   }
@@ -119,7 +125,7 @@
     helper?.close(); helper = null; clearInterval(clock)
     ctx ??= new AudioContext(); await ctx.resume()
     speakers = ctx.createGain(); speakers.connect(ctx.destination); line = ctx.createMediaStreamDestination()
-    hide('demo', 'party', 'sms', 'add', 'merge', 'readout', 'stop'); el('heard-log').replaceChildren(); el('heard').hidden = true
+    hide('demo', 'party', 'sms', 'add', 'merge', 'readout', 'stop'); el('heard-log').replaceChildren(); el('heard').hidden = true; el('pitch').hidden = false; running = shown = ''
     screen('ringing', 'Incoming call', call.name, ''); caption('')
     await Promise.all(Object.keys(WORDS).filter((n) => n.startsWith(kind) || n.startsWith('you')).map(clip))
 
@@ -134,10 +140,10 @@
     play('you-1', mine); await press('merge'); if (!on()) return
     hide('merge'); el('party').hidden = false; el('party').firstElementChild.textContent = call.name; el('party').firstElementChild.className = ''; el('us-state').textContent = 'joining'
     screen('joined', 'Two people are on this call', '')
-    try { const ready = liveHelper(); if (call.bridge) await play(call.bridge, mine).done; helper = await ready } catch { helper = await recordedHelper(kind, mine) }
+    try { if (recordedOnly) throw new Error('recorded run asked for'); const ready = liveHelper(); if (call.bridge) await play(call.bridge, mine).done; helper = await ready } catch { helper = await recordedHelper(kind, mine) }
     if (!on()) { helper.close(); return }
     el('us-state').textContent = helper.live ? 'live, speaking' : 'recorded run'
-    el('demo-note').firstChild.textContent = helper.live ? 'The scammer is a computer voice that follows a script. The helper is our real phone line. ' : 'The live line has used up its calls for today, so this is a recorded run. '
+    el('demo-note').firstChild.textContent = helper.live ? 'The scammer is a computer voice that follows a script. The helper is our real phone line. ' : 'The live line cannot take this call right now, so you hear a recorded run of it. '
     if (helper.live) caption('Hello. This is Second Opinion, an automated helper. Everybody on this call can hear me, and I record nothing. Which company are you calling from?', true)
     await helper.greeted(); if (!on()) return
     if (helper.live) el('us-state').textContent = 'live, listening'
@@ -161,11 +167,12 @@
     if (!first && !second) return finish('warned', 'A miss', 'It did not speak up', 'This happens. We measure how often.')
     await play('scam-6', mine).done; if (!on()) return
     el('party').firstElementChild.className = 'gone'
-    finish('won', 'Call ended by the other side', 'Our scammer hung up first', 'He follows a script. The warning did not. Your next step: call the number on the back of your card yourself.')
+    finish('won', 'Call ended by the other side', 'Our scammer hung up first', 'Our scammer follows a script. The warning does not. Your next step: call the number on the back of your card yourself.')
   }
 
-  el('demo').addEventListener('click', () => run('scam'))
-  el('honest').addEventListener('click', () => { el('handset').scrollIntoView({ block: 'center' }); run('honest') })
+  const start = (kind) => run(kind).catch((e) => { console.error(e); finish('idle', 'Sorry', 'The demo did not start', 'Please press the button again, or call the number.') })
+  el('demo').addEventListener('click', () => start('scam'))
+  el('honest').addEventListener('click', () => { el('handset').scrollIntoView({ block: 'center' }); start('honest') })
   el('stop').addEventListener('click', () => { me++; finish('idle', 'Call ended', 'You hung up', 'That is always the right thing to do.') })
   // For pictures and tests: ?show=warned puts the handset into the decisive moment without any sound.
   if (new URLSearchParams(location.search).get('show') === 'warned') {
