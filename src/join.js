@@ -19,7 +19,7 @@ const LAST_FOUR = /\blast (?:four|4)\b/
 const TEXTED = /\b(?:sent|texted|texting|sending|text message|by text|on your (?:phone|screen)|one[- ]time|verification|security|authentication|log-?in|six[- ]digit|[4-8][- ]digit)\b/
 const TROUBLE = /\b(?:pay|bail|fine|fee|tax(?:es)?|bill|owe|debt|balance|lawyer|attorney|settle|warrant|refund|penalty|charges|cancel|deposit)\b/
 const CARD_BACK = /\b(?:scratch|numbers? (?:on|off|from)|codes? (?:on|off|from)|the back|picture of|photo of)\b/
-const URGE = /\b(?:(?:i|we)(?:'ll| will)? need you|you (?:need|have|must|should|will|can|just)|you'?ll|you'?re going to|i need you|i want you|please|go ahead|can you|could you|let'?s|we need to|go to|just)\b/
+const URGE = /\b(?:(?:i|we)(?:'ll| will)? need you|you (?:need|have|must|should|will|can|just)|you'?ll|you'?re going to|i need you|i want you|please|go ahead|can you|could you|let'?s|we need to|go to|just|(?:you|then|now) (?:take|go|put|buy|get|open|send|pay|withdraw|drive|bring|transfer|download|install))\b|^(?:okay,? |so,? |now,? |sir,? |ma'am,? )*(?:take|put|buy|open|send|withdraw|transfer|download|install)\b/
 const REMOTE_TOOL = /\b(?:any ?desk|team ?viewer|ultra ?viewer|remote (?:access|desktop|control)|(?:access|control|connect) (?:to |of )?your (?:computer|phone|screen|laptop|device))\b/
 const CUT_OFF = /\b(?:shut|cut|turn|switch)(?:ting|ing|s)?(?: \w+){0,4} off\b|\bdisconnect(?:ed|ion|ing)?\b/
 
@@ -30,7 +30,9 @@ const sentences = (s) => s.split(/(?<=[.?!])\s+/).filter(Boolean)
 const RULES = {
   code: ({ now, near, sig }) => !LAST_FOUR.test(now) && !(OFFER.test(now) && !BACK_REF.test(now.replace(OFFER, ''))) && ((sig(now).has('asked_code') && ASK.test(now) && (!PLAIN_CODE.test(now) || (TEXTED.test(near) && !/\b(?:gate|door|garage|wi-?fi)\b/.test(now))))
     || (sig(near).has('asked_code') && TEXTED.test(near) && !PLAIN_CODE.test(near) && BACK_REF.test(now))
-    || (A_TEXT.test(near) && WHAT_IT_SAYS.test(now))),
+    || (A_TEXT.test(near) && WHAT_IT_SAYS.test(now))
+    // Too late to ask: digits are already being read out after talk of a texted code.
+    || (/\[number\]/.test(now) && sig(near).has('asked_code') && TEXTED.test(near) && !PLAIN_CODE.test(near))),
   card: ({ now }) => !LAST_FOUR.test(now) && ASK.test(now) && /\b(?:card number|cvv|cvc|security code|routing number|bank account number|checking account number|(?:number|digits)s? on (?:the (?:front|back) of )?(?:your|the) (?:\w+ )?card|(?:three|3|four|4)(?: digits| numbers)? on the back|expiration date|bank details|online banking login)\b/.test(now)
     && !/\bcall(?:ing)? (?:us |them |back )?(?:at |on )?(?:the )?number\b|\binsurance card\b|\blibrary card\b/.test(now),
   ssn: ({ now }) => ASK.test(now) && /\b(?:your|the|full) (?:full )?social(?: security number| security|(?= number| so| please|[.,?]|$))/.test(now) && !/\bsocial security (?:admin|office|benefit|check|card)/.test(now),
@@ -40,7 +42,7 @@ const RULES = {
   cash: ({ now, near }) => /\b(?:cash|money|gold)\b/.test(near) && (/\b(?:courier|driver|agent|officer|somebody|someone|man|guy)\b.{0,40}\b(?:pick|collect|come|get)\b/.test(now) || /\b(?:withdraw|take out)\b.{0,30}\b(?:cash|money|savings)\b/.test(now)) && !/\bpizza\b/.test(near),
   move: ({ now, sig }) => sig(now).has('safe_account') || (URGE.test(now) && /\b(?:move|transfer|shift)\b.{0,30}\b(?:money|savings|funds|balance)\b/.test(now)),
   remote: ({ now, near, sig, all }) => (REMOTE_TOOL.test(now) && URGE.test(now)) || (sig(now).has('asked_remote') && URGE.test(now) && ['claim_tech', 'claim_bank', 'claim_government'].some((s) => all.has(s)) && /\b(?:virus|hack|refund|error|warning|security|problem|infected|fix|computer)\b/.test(near)),
-  threat: ({ now, all }) => all.has('claim_government') && /\b(?:arrest(?:ed)?|warrant|jail|deport(?:ed)?)\b/.test(now) && !/\bnot? .{0,20}\b(?:arrest|warrant)/.test(now),
+  threat: ({ now, all }) => all.has('claim_government') && /\byou(?:r|'ll|'re)?\b/.test(now) && /\b(?:arrest(?:ed)?|warrant|jail|deport(?:ed)?)\b/.test(now) && !/\bnot? .{0,20}\b(?:arrest|warrant)/.test(now),
 }
 
 const STOP = {
@@ -57,7 +59,7 @@ const STOP = {
 }
 export const ASKS = Object.keys(STOP)
 const TAIL = { 1: 'I am asking the caller to end this call.', 2: 'This is the second time I say it. You can hang up now.', 3: 'Please hang up now, and call the company yourself on a number you trust.' }
-const REPEAT_MS = 12000
+const REPEAT_MS = 8000 // about as long as the warning itself takes to say
 
 export class Listener {
   constructor(now = () => Date.now()) {

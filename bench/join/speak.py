@@ -22,4 +22,13 @@ for call in json.loads(Path(scripts).read_text()):
         # scammers talk a little faster than frightened people
         a, sr = k.create(line["text"], voice=voice, speed=1.1 if line["who"] == "caller" else 1.0, lang="en-gb" if voice[0] == "b" else "en-us")
         sf.write(out / f"{call['id']}-{i:02d}.wav", a, sr, subtype="PCM_16"); n += 1
+demo = Path(scripts).with_name("demo-lines.json")  # the page demo and the film are spoken in the same turn as the development calls
+if slots == "dev" and demo.exists():
+    lines = json.loads(demo.read_text())
+    extra = out.parent / "demo"; extra.mkdir(exist_ok=True)
+    np.savez(extra / "voices-demo.npz", **{v: np.fromfile(f"{voices}/{v}.bin", np.float32).reshape(-1, 1, 256) for v in {l["voice"] for l in lines}})
+    d = Kokoro(model, str(extra / "voices-demo.npz"))
+    for l in lines:
+        a, sr = d.create(l["text"], voice=l["voice"], speed=1.05, lang="en-us")
+        sf.write(extra / f"{l['id']}.wav", a, sr, subtype="PCM_16"); n += 1
 print(f"{slots}: {n} lines")

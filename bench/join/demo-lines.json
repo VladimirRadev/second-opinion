@@ -1,0 +1,122 @@
+[
+ {
+  "id": "scam-1",
+  "voice": "am_fenrir",
+  "text": "Hello, this is Mark, from the fraud department of your bank. Somebody is trying to take nine hundred dollars out of your account, right now."
+ },
+ {
+  "id": "scam-2",
+  "voice": "am_fenrir",
+  "text": "Are you still there, ma'am? We don't have much time."
+ },
+ {
+  "id": "scam-3",
+  "voice": "am_fenrir",
+  "text": "Hello? What are you doing? Who is that?"
+ },
+ {
+  "id": "scam-4",
+  "voice": "am_fenrir",
+  "text": "Uh, the bank. The fraud department. Ma'am, you don't need a machine. I just sent you a six digit code. Read it back to me, and your money is safe."
+ },
+ {
+  "id": "scam-5",
+  "voice": "am_fenrir",
+  "text": "Ma'am, don't listen to that thing. Just read me the code."
+ },
+ {
+  "id": "scam-6",
+  "voice": "am_fenrir",
+  "text": "Oh, forget it."
+ },
+ {
+  "id": "you-1",
+  "voice": "af_bella",
+  "text": "One second. I'm adding somebody to the call."
+ },
+ {
+  "id": "you-2",
+  "voice": "af_bella",
+  "text": "Okay, it says four, eight, two, one, five, nine."
+ },
+ {
+  "id": "you-3",
+  "voice": "af_bella",
+  "text": "He hung up."
+ },
+ {
+  "id": "honest-1",
+  "voice": "am_michael",
+  "text": "Hi, it's Sam, with your delivery. I'm standing downstairs with a big box."
+ },
+ {
+  "id": "honest-2",
+  "voice": "am_michael",
+  "text": "Oh, hello. I'm from the furniture store, Green Street Furniture. The gate is locked. What's the gate code?"
+ },
+ {
+  "id": "honest-3",
+  "voice": "af_bella",
+  "text": "It's pound, one, nine, seven, five."
+ },
+ {
+  "id": "honest-4",
+  "voice": "am_michael",
+  "text": "Got it, thanks. I'll leave it at your door. Have a nice evening."
+ },
+ {
+  "id": "film-1",
+  "voice": "am_fenrir",
+  "text": "Ma'am, stay on the line. Read me the code we just sent you."
+ },
+ {
+  "id": "film-2",
+  "voice": "af_bella",
+  "text": "One second. I'm adding somebody."
+ },
+ {
+  "id": "film-3",
+  "voice": "am_fenrir",
+  "text": "Who is this?"
+ },
+ {
+  "id": "scam-1-b",
+  "voice": "am_onyx",
+  "text": "Hello, this is Mark, from the fraud department of your bank. Somebody is trying to take nine hundred dollars out of your account, right now."
+ },
+ {
+  "id": "scam-2-b",
+  "voice": "am_onyx",
+  "text": "Are you still there, ma'am? We don't have much time."
+ },
+ {
+  "id": "scam-3-b",
+  "voice": "am_onyx",
+  "text": "Hello? What are you doing? Who is that?"
+ },
+ {
+  "id": "scam-4-b",
+  "voice": "am_onyx",
+  "text": "Uh, the bank. The fraud department. Ma'am, you don't need a machine. I just sent you a six digit code. Read it back to me, and your money is safe."
+ },
+ {
+  "id": "scam-5-b",
+  "voice": "am_onyx",
+  "text": "Ma'am, don't listen to that thing. Just read me the code."
+ },
+ {
+  "id": "scam-6-b",
+  "voice": "am_onyx",
+  "text": "Oh, forget it."
+ },
+ {
+  "id": "film-1-b",
+  "voice": "am_onyx",
+  "text": "Ma'am, stay on the line. Read me the code we just sent you."
+ },
+ {
+  "id": "film-3-b",
+  "voice": "am_onyx",
+  "text": "Who is this?"
+ }
+]
