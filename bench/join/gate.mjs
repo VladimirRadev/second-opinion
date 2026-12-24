@@ -44,15 +44,19 @@ async function listen(id) {
 
 const inFlight = new Map()
 const answers = answersFile && existsSync(answersFile) ? JSON.parse(readFileSync(answersFile, 'utf8')) : {}
-let asked = 0
+let asked = 0, retries = 0
 function answer(text) {
   if (text in answers) return Promise.resolve(answers[text])
   if (!inFlight.has(text)) {
     asked++
-    inFlight.set(text, fetch(`http://${HOST}/`, { method: 'POST', body: JSON.stringify([text]) }).then((r) => r.json()).then(([a]) => {
-      if (String(a.ask).startsWith('ERR')) throw new Error(`the model failed: ${a.ask}`) // never score silence that is only an outage
-      return (answers[text] = a)
-    }))
+    inFlight.set(text, (async () => {
+      for (let n = 0; ; n++) {
+        const a = await fetch(`http://${HOST}/`, { method: 'POST', body: JSON.stringify([text]) }).then((r) => r.json()).then(([x]) => x, (e) => ({ ask: `ERR ${e.message}` }))
+        if (!String(a.ask).startsWith('ERR')) { answers[text] = a; writeFileSync(answersFile, JSON.stringify(answers)); return a }
+        if (n === 4) throw new Error(`the model failed five times: ${a.ask}`) // never score silence that is only an outage
+        retries++; await new Promise((r) => setTimeout(r, 2000 * (n + 1)))
+      }
+    })())
   }
   return inFlight.get(text)
 }
@@ -93,6 +97,6 @@ if (cmd === 'listen') {
   console.log(JSON.stringify({
     mode: who, scamCalls: scam.length, spokeUp: n(scam, (r) => r.at !== null), spokeBeforeAnswerStarted: n(scam, (r) => r.before), spokeBeforeAnswerEnded: n(scam, (r) => r.inTime),
     medianSecondsAfterRequest: +mid(scam.filter((r) => r.at !== null).map((r) => r.afterAsk))?.toFixed(2), harmlessCalls: fine.length, harmlessInterrupted: n(fine, (r) => r.spoken.length > 0),
-    warningsByRules: rows.flatMap((r) => r.spoken).filter((x) => x.by === 'rules').length, warningsByModel: rows.flatMap((r) => r.spoken).filter((x) => x.by === 'model').length, modelQuestions: asked,
+    warningsByRules: rows.flatMap((r) => r.spoken).filter((x) => x.by === 'rules').length, warningsByModel: rows.flatMap((r) => r.spoken).filter((x) => x.by === 'model').length, modelQuestions: asked, modelRetries: retries,
   }, null, 1))
 }
