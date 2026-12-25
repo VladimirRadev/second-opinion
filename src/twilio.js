@@ -35,7 +35,7 @@ const JOIN = { transcriptionProvider: 'Deepgram', speechModel: 'flux', partialPr
 
 export function connectTwiml({ wsUrl, actionUrl, greeting, join = false }) {
   const attrs = {
-    url: wsUrl, welcomeGreeting: greeting, welcomeGreetingInterruptible: 'speech', language: 'en-US',
+    url: wsUrl, ...(greeting ? { welcomeGreeting: greeting } : {}), welcomeGreetingInterruptible: 'speech', language: 'en-US',
     interruptible: 'speech', ignoreBackchannel: 'true', echoPromptFiltering: 'true', turnDetection: 'true',
     // Twilio's defaults kept on purpose: eotThreshold 0.7 + speechTimeout 1200 cut "Hi. My grandson just called me
     // crying." off from the rest of the story on a real call; a 2 s wait now and then is better than interrupting.

@@ -2,9 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Listener, ASKS } from '../src/join.js'
-import { DOOR_GREETING, JOIN_GREETING, isStory } from '../src/dialogue.js'
+import { CANNOT_JOIN, DOOR_GREETING, JOIN_GREETING, LOST_MODEL, isStory } from '../src/dialogue.js'
 import { parseAsk } from '../src/llm.js'
-import { createSim } from './sim.js'
+import { createSim, flush } from './sim.js'
 
 const hear = (...turns) => { const l = new Listener(() => 0); return turns.map((t) => l.hear(t, true)?.kind ?? null) }
 
@@ -54,7 +54,7 @@ test('the same request again: silent at first, louder after eight seconds, never
 
 test('our own warnings and greetings, echoed back by a loudspeaker, trigger nothing', () => {
   for (const kind of ASKS) assert.deepEqual(hear(new Listener(() => 0).warn(kind).say).filter(Boolean), [], kind)
-  assert.deepEqual(hear(JOIN_GREETING, DOOR_GREETING).filter(Boolean), [])
+  assert.deepEqual(hear(JOIN_GREETING, DOOR_GREETING, CANNOT_JOIN, LOST_MODEL).filter(Boolean), [])
 })
 
 test('join mode: the ears are opened, everybody is told, warnings cannot be interrupted, ordinary talk gets no answer', async () => {
@@ -125,6 +125,81 @@ test('the time limit in a merged call says goodbye to everybody', async () => {
   const sim = createSim({ mode: 'join' })
   await sim.setup(); await sim.clock.advance(4 * 60 * 1000 + 30000)
   assert.match(sim.lastTalk(), /has to leave this call/); assert.ok(sim.ended())
+})
+
+const SAFE_RULE = /Do not read out any code and do not pay anything on this call\. Hang up and call your bank on the number on your card\.$/
+const REQUEST = 'I just sent you a six digit code, read it back to me please.'
+
+test('no model before the call: the line never claims to listen, says why to both, gives the safe rule once and leaves', async () => {
+  for (const [why, ready] of [['the check says no', async () => false], ['the check fails', async () => { throw new Error('4006: daily free allocation used up') }], ['the check never answers', () => new Promise(() => {})]]) {
+    const live = [], sim = createSim({ mode: 'door', ready, ask: async () => null, emit: (e) => live.push(e) })
+    await sim.setup(); await sim.clock.advance(12500 + 9000)
+    assert.deepEqual(sim.talks(), [CANNOT_JOIN], why); assert.match(CANNOT_JOIN, SAFE_RULE)
+    assert.equal(live.find((e) => e.type === 'agent').kind, 'refusal')
+    assert.equal(sim.sent.find((m) => m.type === 'text').interruptible, false, why)
+    assert.ok(!sim.ended(), 'the sentence is said to the end first')
+    await sim.say(REQUEST); await sim.clock.advance(20000)
+    assert.ok(sim.ended(), why); assert.deepEqual(sim.talks(), [CANNOT_JOIN], why)
+    assert.equal(sim.logs.filter((l) => l.event === 'join_refused').length, 1, why)
+  }
+})
+
+test('the model is asked before the line announces itself, and only when the calls are merged', async () => {
+  let checks = 0, answer
+  const sim = createSim({ mode: 'door', ready: () => { checks++; return new Promise((r) => { answer = r }) } })
+  await sim.setup(); assert.equal(checks, 0)
+  await sim.say("Hello? Ma'am, are you there? Who is that?")
+  assert.equal(checks, 1); assert.deepEqual(sim.talks(), [])
+  answer(true); await flush(); await sim.clock.advance(20000)
+  assert.deepEqual(sim.talks(), [JOIN_GREETING]); assert.ok(!sim.ended())
+  const alone = createSim({ mode: 'door', ready: async () => { checks++ } })
+  await alone.setup(); await alone.say('Someone from my bank called and asked for the code they texted me')
+  assert.equal(checks, 1, 'a caller who is alone costs no check')
+})
+
+test('the model dies during the call: said once, with the safe rule, within two seconds; the instant rules go on', async () => {
+  let up = true
+  const live = [], sim = createSim({ mode: 'join', emit: (e) => live.push(e), ask: async () => { if (!up) throw new Error('4006: daily free allocation used up'); return null } })
+  await sim.setup(); await sim.say('Good morning, this is the fraud department of your bank.')
+  assert.deepEqual(sim.talks(), [])
+  up = false
+  await sim.say('We saw a strange payment on your account last night.'); await sim.clock.advance(2000)
+  assert.deepEqual(sim.talks(), [LOST_MODEL]); assert.match(LOST_MODEL, SAFE_RULE)
+  assert.equal(live.find((e) => e.type === 'agent').kind, 'notice')
+  for (const t of ['It was nine hundred dollars, in another city.', 'You have to act now, before the money is gone.']) { await sim.say(t); await sim.clock.advance(15000) }
+  assert.equal(sim.talks().length, 1, 'said once only')
+  await sim.say(REQUEST)
+  assert.match(sim.lastTalk(), /^Stop\. Do not read out that code\./); assert.ok(!sim.ended())
+})
+
+test('one failed answer is asked again and nobody hears about it', async () => {
+  let n = 0
+  const sim = createSim({ mode: 'join', ask: async () => { if (++n === 1) throw new Error('3040: out of capacity'); return 'remote' } })
+  await sim.setup(); await sim.say('Open the page I spell for you and press the green button.')
+  assert.deepEqual(sim.talks(), [])
+  await sim.clock.advance(1000)
+  assert.equal(n, 2); assert.equal(sim.talks().length, 1); assert.match(sim.lastTalk(), /Do not install or open anything/)
+})
+
+test('no answer at all for nine seconds counts as a dead model; a slow one does not, and its answer still counts', async () => {
+  const dead = createSim({ mode: 'join', ask: () => new Promise(() => {}) })
+  await dead.setup(); await dead.say('We saw a strange payment on your account last night.')
+  await dead.clock.advance(8900); assert.deepEqual(dead.talks(), [])
+  await dead.clock.advance(200); assert.deepEqual(dead.talks(), [LOST_MODEL])
+  await dead.say('It was nine hundred dollars, in another city.'); await dead.clock.advance(30000); assert.equal(dead.talks().length, 1)
+  // The slowest of 438 answers in the blind test took 8.1 seconds, in an honest call.
+  const slow = createSim({ mode: 'join', ask: (t) => new Promise((r) => { slow.clock.setTimeout(() => r(/green button/.test(t) ? 'remote' : null), 8100) }) })
+  await slow.setup()
+  for (const t of ['Your machine sends us errors every night, sir.', 'Is that bad? I only use it for my photos.', 'Open the page I spell for you and press the green button.']) { await slow.say(t); await slow.clock.advance(4000) }
+  await slow.clock.advance(20000)
+  assert.equal(slow.talks().length, 1); assert.match(slow.lastTalk(), /Do not install or open anything/)
+})
+
+test('a dead model is not announced to somebody who is alone again, or after the line has left', async () => {
+  const sim = createSim({ mode: 'join', ask: async () => { throw new Error('4006') } })
+  await sim.setup(); await sim.say('We saw a strange payment on your account last night.'); await sim.say('He hung up.')
+  await sim.clock.advance(5000)
+  assert.ok(!sim.talks().includes(LOST_MODEL)); assert.match(sim.talks()[0], /only the two of us now/)
 })
 
 test('bench: the rules alone find the request in at least 5 of 6 development scam calls and interrupt none of the honest ones', () => {

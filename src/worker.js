@@ -3,12 +3,13 @@
 // workerd treats every named export as an entrypoint, so only the handler and the Durable Object classes are exported.
 import { RelaySession } from './relay.js'
 import { validSignature, connectTwiml, sayHangupTwiml, hangupTwiml, hashCaller } from './twilio.js'
-import { workersAI, workersAsk, workersNLU, DEFAULT_MODEL, NLU_MODEL } from './llm.js'
-import { DOOR_GREETING, JOIN_GREETING } from './dialogue.js'
+import { modelAnswers, workersAI, workersAsk, workersNLU, DEFAULT_MODEL, NLU_MODEL } from './llm.js'
+import { DOOR_GREETING } from './dialogue.js'
 import { voiceToken } from './token.js'
 
 const GREETING = 'Hi, this is Second Opinion, an automated helper for checking suspicious calls. You never need to tell me any codes or card numbers. Who called you, and what did they want?'
-const GREETINGS = { solo: GREETING, door: DOOR_GREETING, join: JOIN_GREETING }
+// A merged call has no greeting of Twilio's: the session announces the line, after it knows that the model answers.
+const GREETINGS = { solo: GREETING, door: DOOR_GREETING, join: null }
 const PAUSED = 'Second Opinion is paused right now. Please hang up, and call the company yourself on a number you trust. Goodbye.'
 const CAPPED = "You've reached today's limit for this line. Please hang up, and call the company yourself on a number you trust. Goodbye."
 const WEB_CAPPED = 'Browser calls have reached their limit for today. Please try again tomorrow.'
@@ -16,6 +17,9 @@ const WEB_CAPPED = 'Browser calls have reached their limit for today. Please try
 const xml = (body) => new Response(body, { headers: { 'content-type': 'text/xml' } })
 const json = (obj, code = 200) => Response.json(obj, { status: code })
 const status = (code, text) => new Response(text ?? String(code), { status: code })
+
+const guardOf = (env) => (path, body) => env.GUARD.get(env.GUARD.idFromName('guard'))
+  .fetch(`https://guard${path}`, body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) })
 
 async function signedForm(request, env) {
   const params = new URLSearchParams(await request.text())
@@ -25,8 +29,7 @@ async function signedForm(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
-    const guard = (path, body) => env.GUARD.get(env.GUARD.idFromName('guard'))
-      .fetch(`https://guard${path}`, body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) })
+    const guard = guardOf(env)
     const route = `${request.method} ${url.pathname}`
 
     // The call page itself (public/) is served by Workers static assets before this code runs.
@@ -111,6 +114,7 @@ export class Guard {
   constructor(state, env) {
     this.storage = state.storage
     this.max = Number(env.MAX_CALLS_PER_CALLER_PER_DAY ?? 6)
+    this.maxQuestions = Number(env.JOIN_QUESTIONS_PER_DAY ?? 280)
     this.now = () => Date.now()
   }
 
@@ -131,6 +135,13 @@ export class Guard {
       if (gkey) await this.storage.put(gkey, g + 1)
       return json({ ok: true })
     }
+    // One more question to the model in a merged call. ok: the day's share is not used up, so another call may still be joined.
+    if (path === '/question') {
+      const key = `cap:${day}:global:questions`, n = (await this.storage.get(key)) ?? 0
+      const ok = n < this.maxQuestions && !(await this.#paused(day))
+      if (ok || !body.joining) await this.storage.put(key, n + 1)
+      return json({ ok })
+    }
     if (path === '/kill') {
       const cur = await this.storage.get('kill')
       // A daily alarm must not turn a stronger pause (by hand, or a one-off alarm) into one that ends at midnight UTC.
@@ -140,7 +151,7 @@ export class Guard {
     }
     if (path === '/status') {
       const today = await this.storage.list({ prefix: `cap:${day}:` })
-      return json({ kill: await this.#paused(day), callersToday: [...today.keys()].filter((k) => !k.includes(':global:')).length, webCallsToday: today.get(`cap:${day}:global:web`) ?? 0 })
+      return json({ kill: await this.#paused(day), callersToday: [...today.keys()].filter((k) => !k.includes(':global:')).length, webCallsToday: today.get(`cap:${day}:global:web`) ?? 0, joinQuestionsToday: today.get(`cap:${day}:global:questions`) ?? 0 })
     }
     return status(404)
   }
@@ -201,12 +212,17 @@ export class CallSession {
       const { AI, AI_MODEL, NLU_MODEL: nluModel } = this.env
       const mode = new URL(request.url).searchParams.get('mode')
       const on = AI && AI_MODEL !== 'off'
+      const ask = on && nluModel !== 'off' ? workersAsk(AI, nluModel || NLU_MODEL) : null
+      const count = (joining) => guardOf(this.env)('/question', { joining })
       this.session = new RelaySession({
         send,
         llm: on ? workersAI(AI, AI_MODEL || DEFAULT_MODEL) : null,
         nlu: on && nluModel !== 'off' ? workersNLU(AI, nluModel || NLU_MODEL) : null,
-        ask: on && nluModel !== 'off' ? workersAsk(AI, nluModel || NLU_MODEL) : null,
-        mode: GREETINGS[mode] ? mode : 'solo',
+        ask: ask && ((text) => { count(false).catch(() => {}); return ask(text) }),
+        ready: async () => Boolean(ask) && (await (await count(true)).json()).ok && modelAnswers(ask),
+        // The page has merged the calls already: a door without the wait.
+        mode: mode === 'join' ? 'door' : GREETINGS[mode] ? mode : 'solo',
+        limits: mode === 'join' ? { doorMs: 0 } : {},
         emit: (e) => this.emit(e),
         log: (o) => console.log(JSON.stringify({ ...o, call: this.tag })),
       })

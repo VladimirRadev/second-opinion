@@ -46,7 +46,9 @@ const inFlight = new Map()
 const answers = answersFile && existsSync(answersFile) ? JSON.parse(readFileSync(answersFile, 'utf8')) : {}
 let asked = 0, retries = 0
 function answer(text) {
-  if (text in answers) return Promise.resolve(answers[text])
+  // A saved answer takes real time too, as in the scored run: one that is there at once lets the next question start earlier, on
+  // other words, and a replay then asks questions nobody has answered yet (2 in the blind test; the score is the same).
+  if (text in answers) return new Promise((r) => setTimeout(() => r(answers[text]), 25))
   if (!inFlight.has(text)) {
     asked++
     inFlight.set(text, (async () => {

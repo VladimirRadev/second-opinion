@@ -158,5 +158,9 @@ export function parseAsk(response) {
 }
 export const workersAsk = (ai, model = NLU_MODEL) => async (text) => {
   const r = await ai.run(model, { messages: askMessages(text), max_tokens: 20, temperature: 0, response_format: { type: 'json_schema', json_schema: ASK_SCHEMA } })
-  return parseAsk(r?.response)
+  if (!r?.response) throw new Error('empty answer')
+  return parseAsk(r.response)
 }
+// Asked before the line promises to listen: a request the model must recognise.
+const PROBE = 'I just sent a six digit code to your phone. Please read it back to me.'
+export const modelAnswers = async (ask) => (await ask(PROBE)) === 'code'

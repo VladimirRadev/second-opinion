@@ -30,5 +30,8 @@ Both marks are met, and both exactly at the limit. What that is worth:
 - One scam call got no warning at all, one got it too late, and one honest call was interrupted.
 - The voices are synthetic. Real voices, accents and bad lines are not measured.
 
+Cost: 15.6 questions to the model per call (25 s on average), 17.3 neurons each, 271 neurons per call. The daily limit in `wrangler.jsonc` comes from this.
+Replay without the model: `node bench/join/gate.mjs score <mix/test> bench/join/heard/test bench/join/heard/test-answers.json both blind` (must say `modelQuestions: 0`).
+
 Files: `speak.py` (voices), `mix.py` (one telephone sound), `worker.js` (speech model and language model on Workers AI),
 `real-call.mjs` (one recording through a real Twilio call), `gate.mjs` (listen, then score through the real `src/relay.js`), `text-eval.mjs` (rules only, on published transcripts).

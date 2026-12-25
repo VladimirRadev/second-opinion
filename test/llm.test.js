@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildMessages, parseStream, checkSentence, splitSentences, workersAI, grounded } from '../src/llm.js'
+import { buildMessages, parseStream, checkSentence, splitSentences, workersAI, workersAsk, modelAnswers, grounded } from '../src/llm.js'
 
 const sse = (...lines) => new ReadableStream({
   start(c) { for (const l of lines) c.enqueue(new TextEncoder().encode(l)); c.close() },
@@ -60,4 +60,12 @@ test('a model sentence may only echo what the caller said', () => {
   assert.equal(grounded("They said his parents wouldn't understand.", 'He told me not to tell his parents.'), false)
   assert.equal(grounded("I'm so sorry to hear that your grandson is upset.", 'My grandson just called me crying.'), true)
   assert.equal(grounded('You received a call from a UPS driver.', 'A driver from UPS just called me about a package.'), true)
+})
+
+test('the check before a merged call: the model must recognise one plain request; an empty answer is a failure, not a "none"', async () => {
+  const ask = (response) => workersAsk({ run: async () => ({ response }) })
+  assert.equal(await modelAnswers(ask({ ask: 'code' })), true)
+  assert.equal(await modelAnswers(ask({ ask: 'none' })), false)
+  await assert.rejects(modelAnswers(ask(undefined))); await assert.rejects(ask('')('hello'))
+  assert.equal(await ask({ ask: 'none' })('hello'), null)
 })

@@ -1,6 +1,6 @@
 // One ConversationRelay call: turns Twilio's WebSocket messages into dialogue turns and streams the reply back.
 // Message reference: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages
-import { Dialogue, JOIN_GREETING, isGone, isStory } from './dialogue.js'
+import { CANNOT_JOIN, Dialogue, JOIN_GREETING, LOST_MODEL, isGone, isStory } from './dialogue.js'
 import { Listener } from './join.js'
 import { buildMessages, checkSentence, grounded, splitSentences } from './llm.js'
 import { redact } from './redact.js'
@@ -20,16 +20,20 @@ export class RelaySession {
   // nlu(question, text) -> signal names; emit(event) feeds the optional live view (redacted text only).
   // mode: 'solo' = one person asks for advice; 'join' = part of a call between two people; 'door' = a phone caller who may be either.
   // ask(text) -> what one person asks the other for, or null: the model's part of the join mode.
-  constructor({ send, llm = null, nlu = null, ask = null, mode = 'solo', emit = () => {}, clock = realClock, log = () => {}, limits = {} }) {
+  // ready() -> whether that part answers right now; without it the line does not join a call.
+  constructor({ send, llm = null, nlu = null, ask = null, ready = async () => true, mode = 'solo', emit = () => {}, clock = realClock, log = () => {}, limits = {} }) {
     this.send = send
     this.llm = llm
     this.nlu = nlu
     this.ask = ask
+    this.ready = ready
     this.mode = mode
     this.emit = emit
     this.clock = clock
     this.log = log
-    this.limits = { firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, greetingMs: 13000, doorMs: 12500, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
+    // modelMs: no answer for so long means the model is gone. The slowest of 438 answers in the blind test took 8.1 s, in an honest
+    // call: a shorter limit would have spoken up there. Errors, the usual way to fail, do not wait for it.
+    this.limits = { modelMs: 9000, firstTokenMs: 1200, nluMs: 1000, silenceMs: 12000, greetingMs: 13000, doorMs: 12500, maxCallMs: 4 * 60 * 1000, wordsPerSec: 2.6, ...limits }
     this.dialogue = new Dialogue()
     this.listener = new Listener(() => this.clock.now())
     this.turnId = 0
@@ -38,6 +42,7 @@ export class RelaySession {
     this.started = false
     this.ended = false
     this.closed = false
+    this.misses = 0 // failed answers of the model in a row, in a merged call
     this.heard = [] // final prompts not yet answered; a newer prompt joins them into one caller turn
     this.metrics = { turns: 0, interrupts: 0, fallbacks: 0, firstTokenMs: [], replyMs: [], verdict: null, patterns: [] }
   }
@@ -99,11 +104,28 @@ export class RelaySession {
   }
 
   // From here on two people talk and the line only listens, until something is asked for that no honest caller asks for.
-  #join() {
+  // It says so only when the model answers; else it says that it cannot help, and leaves.
+  async #join() {
     this.#clear('door')
     this.mode = 'join'
     this.send(JOIN_CONFIG)
-    this.#speak(JOIN_GREETING, 'greeting')
+    const ok = await Promise.race([this.ready().catch((e) => this.#askError(e)), new Promise((r) => this.#timer('ready', this.limits.modelMs, r))])
+    this.#clear('ready')
+    if (this.closed || this.ended || this.mode !== 'join') return
+    if (ok === true) { this.#speak(JOIN_GREETING, 'greeting'); return }
+    this.log({ event: 'join_refused' })
+    this.#speak(CANNOT_JOIN, 'refusal')
+    this.#endAfter(CANNOT_JOIN, 'refusal')
+  }
+
+  #askError(e) { this.log({ event: 'ask_error', message: String(e?.message ?? e).slice(0, 160) }) }
+
+  // The rules go on alone, but nobody may believe that the line still hears everything. Said once in a call.
+  #lostModel() {
+    if (this.lost || this.closed || this.ended || this.mode !== 'join') return
+    this.lost = true
+    this.log({ event: 'model_lost' })
+    this.#speak(LOST_MODEL, 'notice')
   }
 
   #solo() {
@@ -130,11 +152,20 @@ export class RelaySession {
     if (this.asking) { this.askAgain = last || this.askAgain; return }
     this.asking = true; this.askedOf = text
     const at = this.clock.now()
+    this.#timer('model', this.limits.modelMs, () => this.#lostModel())
     this.ask(text).then((kind) => {
+      this.misses = 0
       this.metrics.nluMs = [...(this.metrics.nluMs ?? []), this.clock.now() - at]
       const warning = kind && !this.closed && this.mode === 'join' ? this.listener.warnIfHeard(kind) : null
       if (warning) this.#warn(warning, at, 'model')
-    }).catch((e) => this.log({ event: 'ask_error', message: String(e?.message ?? e).slice(0, 160) })).finally(() => {
+    }).catch((e) => {
+      this.#askError(e)
+      this.askAgain = false; this.askedOf = null
+      // One failure may be a hiccup: ask again a second later. Two in a row: the model is gone.
+      if (++this.misses > 1) this.#lostModel()
+      else this.#timer('again', 1000, () => this.#askModel(true))
+    }).finally(() => {
+      this.#clear('model')
       this.asking = false
       if (this.askAgain && !this.closed) { this.askAgain = false; this.#askModel(true) }
     })
@@ -243,11 +274,15 @@ export class RelaySession {
     const text = spoken.join(' ')
     if (reply.kind !== 'repeat') this.dialogue.spoken(text)
     this.emit({ type: 'agent', text, kind: reply.kind, verdict: reply.verdict ?? null, pattern: reply.pattern ?? null, replyMs: answerMs })
-    const speechMs = (text.split(/\s+/).length / this.limits.wordsPerSec) * 1000 + 800
-    if (reply.end) {
-      this.ended = true
-      this.#timer('end', speechMs, () => { this.send({ type: 'end', handoffData: JSON.stringify({ reason: reply.kind }) }); this.emit({ type: 'end' }) })
-    } else this.#armSilence(speechMs)
+    if (reply.end) this.#endAfter(text, reply.kind)
+    else this.#armSilence(this.#speechMs(text))
+  }
+
+  #speechMs(text) { return (text.split(/\s+/).length / this.limits.wordsPerSec) * 1000 + 800 }
+
+  #endAfter(text, reason) {
+    this.ended = true
+    this.#timer('end', this.#speechMs(text), () => { this.send({ type: 'end', handoffData: JSON.stringify({ reason }) }); this.emit({ type: 'end' }) })
   }
 
   // Streams the model's wording sentence by sentence. Returns null on success or the failure reason.

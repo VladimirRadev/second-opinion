@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import worker, { Guard } from '../src/worker.js'
+import worker, { CallSession, Guard } from '../src/worker.js'
+import { CANNOT_JOIN, JOIN_GREETING } from '../src/dialogue.js'
 import { signatureFor, hashCaller } from '../src/twilio.js'
 
 const HOST = 'https://second-opinion.example.workers.dev'
@@ -69,7 +70,8 @@ test('the call mode: phone callers get the door greeting, the page chooses, and 
   const solo = await twiml({ From: 'client:web-1' })
   assert.match(solo, /mode=solo/); assert.match(solo, /Who called you, and what did they want/)
   const join = await twiml({ From: 'client:web-2', mode: 'join' })
-  assert.match(join, /mode=join/); assert.match(join, /Everybody on this call can hear me/)
+  assert.match(join, /mode=join/)
+  assert.doesNotMatch(join, /welcomeGreeting="/, 'Twilio must not announce the line before it knows that the model answers')
   for (const a of ['interruptible="none"', 'reportInputDuringAgentSpeech="speech"', 'partialPrompts="true"', 'speechModel="flux"']) assert.ok(join.includes(a), a)
 })
 
@@ -217,4 +219,47 @@ test('live view: websocket only, only for a real-looking CallSid, routed to that
   assert.equal((await worker.fetch(new Request(`${HOST}/live?call=CAxyz`, { headers: { Upgrade: 'websocket' } }), env)).status, 403)
   await worker.fetch(new Request(`${HOST}/live?call=${sid}`, { headers: { Upgrade: 'websocket' } }), env)
   assert.equal(forwarded.at(-1).id, `id:${sid}`)
+})
+
+// Runs the real CallSession with a stand-in for workerd's sockets and returns everything the line sent to Twilio.
+async function relay(env, mode, { says = [] } = {}) {
+  const sent = [], on = {}
+  const socket = { accept() {}, send: (m) => sent.push(JSON.parse(m)), addEventListener: (k, f) => { on[k] = f } }
+  const { Response: Real, WebSocketPair: pair } = globalThis
+  globalThis.WebSocketPair = class { constructor() { this[0] = {}; this[1] = socket } }
+  globalThis.Response = class extends Real { constructor(b, i) { super(b, i?.status === 101 ? {} : i) } }
+  const session = new CallSession({ id: 'abcdef0123456789' }, env)
+  try { session.fetch(new Request(`${HOST}/relay?call=CA1&mode=${mode}`)) } finally { Object.assign(globalThis, { Response: Real, WebSocketPair: pair }) }
+  const pause = () => new Promise((r) => setTimeout(r, 25))
+  on.message({ data: JSON.stringify({ type: 'setup' }) }); await pause()
+  for (const t of says) { on.message({ data: JSON.stringify({ type: 'prompt', voicePrompt: t, last: true }) }); await pause() }
+  session.session.close()
+  return sent.filter((m) => m.type === 'text' && m.token).map((m) => m.token)
+}
+const model = (answer = 'code') => { const ai = { asked: 0, run: async () => { ai.asked++; if (answer instanceof Error) throw answer; return { response: { ask: answer } } } }; return ai }
+
+test('a merged call from the page: announced when the model answers, refused when there is none, when it fails and when the day\'s allowance is used up', async () => {
+  assert.deepEqual(await relay(makeEnv({ AI: model() }).env, 'join'), [JOIN_GREETING])
+  assert.deepEqual(await relay(makeEnv().env, 'join'), [CANNOT_JOIN])
+  assert.deepEqual(await relay(makeEnv({ AI: model(), NLU_MODEL: 'off' }).env, 'join'), [CANNOT_JOIN])
+  assert.deepEqual(await relay(makeEnv({ AI: model(new Error('4006: you have used up your daily free allocation of 10,000 neurons')) }).env, 'join'), [CANNOT_JOIN])
+})
+
+test('the daily limit for merged calls counts the questions to the model, refuses the next call without asking, and ends with the UTC day', async () => {
+  const AI = model('none'), { env, guard } = makeEnv({ AI, JOIN_QUESTIONS_PER_DAY: '3' })
+  let day = '2027-02-05T23:00:00Z'; guard.now = () => Date.parse(day)
+  AI.run = async () => { AI.asked++; return { response: { ask: AI.asked === 1 ? 'code' : 'none' } } }
+  assert.deepEqual(await relay(env, 'join', { says: ['Good morning, this is your bank calling you.', 'We saw a strange payment on your account.'] }), [JOIN_GREETING])
+  assert.equal(AI.asked, 3)
+  assert.deepEqual(await relay(env, 'join'), [CANNOT_JOIN]); assert.equal(AI.asked, 3)
+  const auth = { headers: { Authorization: 'Bearer admin' } }
+  assert.equal((await (await worker.fetch(new Request(`${HOST}/admin/guard`, auth), env)).json()).joinQuestionsToday, 3)
+  day = '2027-02-06T00:05:00Z'; AI.asked = 0
+  assert.deepEqual(await relay(env, 'join'), [JOIN_GREETING])
+})
+
+test('a pause by hand also stops merged calls', async () => {
+  const { env, guard } = makeEnv({ AI: model() })
+  await guard.fetch(new Request('https://guard/kill', { method: 'POST', body: JSON.stringify({ on: true }) }))
+  assert.deepEqual(await relay(env, 'join'), [CANNOT_JOIN])
 })
