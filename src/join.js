@@ -104,8 +104,8 @@ export class Listener {
     return sure ? this.warn(hit) : null
   }
 
-  // What the model reads: the last few sentences, secrets already removed.
-  tail() { return `${this.past} ${this.text}`.trim().slice(-600) }
+  // What the model reads: the last few sentences, secrets already removed, also a code that came in two halves.
+  tail() { return redact(`${this.past} ${this.text}`.trim()).slice(-600) }
 
   #may(kind) { const w = this.warned.get(kind); return !w || (w.n < 3 && this.now() - w.at > REPEAT_MS) }
 

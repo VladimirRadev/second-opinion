@@ -79,3 +79,14 @@ export function createSim({ llm = null, nlu = null, ask = null, ready, mode, emi
     async dtmf(digit) { await session.handle({ type: 'dtmf', digit }); await flush() },
   }
 }
+
+// Opens a WebSocket to a Durable Object without workerd: `say` plays Twilio's (or a viewer's) messages, `sent` is what comes back.
+export function openSocket(session, request) {
+  const sent = [], on = {}; let dead = false
+  const server = { accept() {}, close(code) { server.closed = code }, send(m) { if (dead) throw new Error('socket closed'); sent.push(JSON.parse(m)) }, addEventListener: (k, f) => { on[k] = f } }
+  const { Response: Real, WebSocketPair: pair } = globalThis
+  globalThis.WebSocketPair = class { constructor() { this[0] = {}; this[1] = server } }
+  globalThis.Response = class extends Real { constructor(b, i) { super(b, i?.status === 101 ? {} : i) } } // Node refuses status 101
+  try { session.fetch(request) } finally { globalThis.Response = Real; globalThis.WebSocketPair = pair }
+  return { sent, server, say: (m) => on.message({ data: JSON.stringify(m) }), drop: () => { dead = true; on.close?.() }, talks: () => sent.filter((m) => m.type === 'text' && m.token).map((m) => m.token.trim()) }
+}

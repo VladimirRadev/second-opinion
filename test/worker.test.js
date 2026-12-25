@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import worker, { CallSession, Guard } from '../src/worker.js'
-import { CANNOT_JOIN, JOIN_GREETING } from '../src/dialogue.js'
+import { CANNOT_JOIN, JOIN_GREETING, LOST_MODEL } from '../src/dialogue.js'
 import { signatureFor, hashCaller } from '../src/twilio.js'
+import { openSocket } from './sim.js'
 
 const HOST = 'https://second-opinion.example.workers.dev'
 const TOKEN = 'test-auth-token'
@@ -66,13 +67,14 @@ test('the call mode: phone callers get the door greeting, the page chooses, and 
   const { env } = makeEnv()
   const twiml = async (extra) => (await twilioPost(env, '/twilio/voice', { ...CALL, ...extra })).text()
   const phone = await twiml({ mode: 'join' })
-  assert.match(phone, /mode=door/); assert.match(phone, /press merge calls now/); assert.match(phone, /interruptible="speech"/)
+  assert.match(phone, /mode=door/); assert.match(phone, /press merge calls now/)
+  for (const a of ['welcomeGreetingInterruptible="dtmf"', 'reportInputDuringAgentSpeech="any"', 'dtmfDetection="true"']) assert.ok(phone.includes(a), `${a}: key 1 must count while the greeting is still spoken`)
   const solo = await twiml({ From: 'client:web-1' })
   assert.match(solo, /mode=solo/); assert.match(solo, /Who called you, and what did they want/)
   const join = await twiml({ From: 'client:web-2', mode: 'join' })
   assert.match(join, /mode=join/)
   assert.doesNotMatch(join, /welcomeGreeting="/, 'Twilio must not announce the line before it knows that the model answers')
-  for (const a of ['interruptible="none"', 'reportInputDuringAgentSpeech="speech"', 'partialPrompts="true"', 'speechModel="flux"']) assert.ok(join.includes(a), a)
+  for (const a of ['interruptible="none"', 'reportInputDuringAgentSpeech="any"', 'partialPrompts="true"', 'speechModel="flux"']) assert.ok(join.includes(a), a)
 })
 
 test('a caller over the daily cap hears a short message and the call hangs up', async () => {
@@ -221,20 +223,15 @@ test('live view: websocket only, only for a real-looking CallSid, routed to that
   assert.equal(forwarded.at(-1).id, `id:${sid}`)
 })
 
-// Runs the real CallSession with a stand-in for workerd's sockets and returns everything the line sent to Twilio.
+// Runs the real CallSession and returns everything the line said to Twilio.
+const pause = () => new Promise((r) => setTimeout(r, 25))
+const relayUrl = (mode) => new Request(`${HOST}/relay?call=CA1&mode=${mode}`)
 async function relay(env, mode, { says = [] } = {}) {
-  const sent = [], on = {}
-  const socket = { accept() {}, send: (m) => sent.push(JSON.parse(m)), addEventListener: (k, f) => { on[k] = f } }
-  const { Response: Real, WebSocketPair: pair } = globalThis
-  globalThis.WebSocketPair = class { constructor() { this[0] = {}; this[1] = socket } }
-  globalThis.Response = class extends Real { constructor(b, i) { super(b, i?.status === 101 ? {} : i) } }
-  const session = new CallSession({ id: 'abcdef0123456789' }, env)
-  try { session.fetch(new Request(`${HOST}/relay?call=CA1&mode=${mode}`)) } finally { Object.assign(globalThis, { Response: Real, WebSocketPair: pair }) }
-  const pause = () => new Promise((r) => setTimeout(r, 25))
-  on.message({ data: JSON.stringify({ type: 'setup' }) }); await pause()
-  for (const t of says) { on.message({ data: JSON.stringify({ type: 'prompt', voicePrompt: t, last: true }) }); await pause() }
+  const session = new CallSession({ id: 'abcdef0123456789' }, env), s = openSocket(session, relayUrl(mode))
+  s.say({ type: 'setup', connectionType: 'initial' }); await pause()
+  for (const t of says) { s.say({ type: 'prompt', voicePrompt: t, last: true }); await pause() }
   session.session.close()
-  return sent.filter((m) => m.type === 'text' && m.token).map((m) => m.token)
+  return s.talks()
 }
 const model = (answer = 'code') => { const ai = { asked: 0, run: async () => { ai.asked++; if (answer instanceof Error) throw answer; return { response: { ask: answer } } } }; return ai }
 
@@ -262,4 +259,98 @@ test('a pause by hand also stops merged calls', async () => {
   const { env, guard } = makeEnv({ AI: model() })
   await guard.fetch(new Request('https://guard/kill', { method: 'POST', body: JSON.stringify({ on: true }) }))
   assert.deepEqual(await relay(env, 'join'), [CANNOT_JOIN])
+})
+
+test('review 8: a failed session is told to the caller with the safe rule before the line hangs up; an ended one just hangs up', async () => {
+  const { env } = makeEnv(), xml = async (p) => (await twilioPost(env, '/twilio/connect-action', { ...CALL, ...p })).text()
+  assert.match(await xml({ SessionStatus: 'failed', ErrorCode: '64105', ErrorMessage: 'WebSocket Ended' }), /<Response><Say>This is Second Opinion\. My connection has failed.*Do not read out any code and do not pay anything on this call\. Hang up and call your bank on the number on your card\.<\/Say><Hangup\/><\/Response>/)
+  for (const s of ['ended', 'completed']) assert.match(await xml({ SessionStatus: s }), /<Response><Hangup\/><\/Response>/)
+})
+
+test('connect-action and usage-alarm refuse requests that Twilio did not sign', async () => {
+  const { env } = makeEnv()
+  assert.equal((await twilioPost(env, '/twilio/connect-action', CALL, { badSig: true })).status, 403)
+  assert.equal((await twilioPost(env, '/twilio/usage-alarm', { AccountSid: 'AC1' }, { badSig: true })).status, 403)
+  assert.match(await (await twilioPost(env, '/twilio/voice', CALL)).text(), /ConversationRelay/, 'the line is not paused')
+})
+
+test('the admin route stays closed when no admin token is set', async () => {
+  const { env } = makeEnv({ ADMIN_TOKEN: undefined })
+  for (const a of [{}, { Authorization: 'Bearer undefined' }]) assert.equal((await worker.fetch(new Request(`${HOST}/admin/guard`, { headers: a }), env)).status, 403)
+})
+
+test('review 9: what the line says while the socket is down is said after the reconnect, and the call goes on where it was', async (t) => {
+  let answer; const AI = { run: (_, { messages }) => /six digit code to your phone/.test(messages.at(-1).content) ? Promise.resolve({ response: { ask: 'code' } }) : new Promise((r) => { answer = () => r({ response: { ask: 'code' } }) }) }
+  const session = new CallSession({ id: 'abcdef0123456789' }, makeEnv({ AI }).env), a = openSocket(session, relayUrl('door'))
+  t.after(() => session.session.close())
+  a.say({ type: 'setup', connectionType: 'initial' }); a.say({ type: 'prompt', voicePrompt: "Hello? Ma'am, are you there? Who is that?", last: true }); await pause()
+  a.say({ type: 'prompt', voicePrompt: 'When you get the text message just let me know the contents.', last: true }); await pause()
+  a.drop(); answer(); await pause()
+  const b = openSocket(session, relayUrl('door')); await pause(); assert.deepEqual(b.sent, [], 'nothing before the setup message')
+  b.say({ type: 'setup', connectionType: 'reconnect', reconnectAttempt: 1 }); await pause()
+  assert.match(b.talks()[0], /^Stop\. Do not read out that code\..*I am asking the caller/); assert.equal(b.talks().length, 1)
+  assert.equal([...session.session.listener.warned.keys()].join(), 'code', 'the state of the call survived')
+})
+
+test('review 9: a Worker that was restarted resumes as a merged call, checks the model again and says how it stands', async () => {
+  const REQUEST = 'My supervisor told you to read me the six digit code we texted you.'
+  const resume = async (AI) => {
+    const session = new CallSession({ id: 'abcdef0123456789' }, makeEnv({ AI }).env), s = openSocket(session, relayUrl('door'))
+    s.say({ type: 'setup', connectionType: 'reconnect', reconnectAttempt: 1 }); s.say({ type: 'prompt', voicePrompt: REQUEST, last: true }); await pause()
+    const mode = session.session.mode; session.session.close(); return { mode, talks: s.talks() }
+  }
+  const ok = await resume(model()); assert.equal(ok.mode, 'join'); assert.match(ok.talks[0], /^Stop\. Do not read out that code/); assert.equal(ok.talks[1], JOIN_GREETING)
+  const no = await resume(undefined); assert.equal(no.talks.at(-1), CANNOT_JOIN)
+  // at once, not after the wait at the door; and even if the setup message is missing
+  for (const first of [{ type: 'setup', connectionType: 'reconnect', reconnectAttempt: 1 }, { type: 'prompt', voicePrompt: 'Okay.', last: true }]) {
+    const session = new CallSession({ id: 'abcdef0123456789' }, makeEnv({ AI: model() }).env), s = openSocket(session, relayUrl('door'))
+    s.say(first); await pause(); const talks = s.talks(); session.session.close(); assert.deepEqual(talks, [JOIN_GREETING], first.type)
+  }
+})
+
+test('a call whose socket is lost for good is closed after 15 seconds, one that comes back is not', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const session = new CallSession({ id: 'abcdef0123456789' }, makeEnv({ AI: model() }).env), a = openSocket(session, relayUrl('door'))
+  a.say({ type: 'setup', connectionType: 'initial' }); a.drop(); t.mock.timers.tick(10000)
+  const b = openSocket(session, relayUrl('door')); b.say({ type: 'setup', connectionType: 'reconnect', reconnectAttempt: 1 }); t.mock.timers.tick(60000)
+  assert.equal(session.session.closed, false)
+  b.drop(); t.mock.timers.tick(14000); assert.equal(session.session.closed, false); t.mock.timers.tick(1100); assert.equal(session.session.closed, true)
+})
+
+test('at most three people can watch a call', () => {
+  const session = new CallSession({ id: 'abcdef0123456789' }, makeEnv().env), view = () => openSocket(session, new Request(`${HOST}/live?call=CA1`)).server.closed
+  assert.deepEqual([view(), view(), view(), view()], [undefined, undefined, undefined, 1008])
+})
+
+test('review 11: the page may use only its own share of the daily questions; phone calls keep the rest', async () => {
+  const AI = model('none'), { env } = makeEnv({ AI, JOIN_QUESTIONS_PER_DAY: '10', JOIN_QUESTIONS_PAGE_PER_DAY: '3' })
+  AI.run = async (_, { messages }) => { AI.asked++; return { response: { ask: /to your phone\. Please read it back/.test(messages.at(-1).content) ? 'code' : 'none' } } }
+  assert.deepEqual(await relay(env, 'join', { says: ['Good morning, this is your bank calling you.', 'We saw a strange payment on your account.'] }), [JOIN_GREETING])
+  assert.deepEqual(await relay(env, 'join'), [CANNOT_JOIN]); assert.equal(AI.asked, 3)
+  const words = "Hello? Ma'am, are you there? Who is that?"
+  assert.deepEqual(await relay(env, 'door', { says: [words] }), [JOIN_GREETING])
+  const status = await (await worker.fetch(new Request(`${HOST}/admin/guard`, { headers: { Authorization: 'Bearer admin' } }), env)).json()
+  assert.equal(status.joinQuestionsFromPageToday, 3); assert.equal(status.joinQuestionsToday, AI.asked)
+})
+
+test('review 11: a page call that reaches the share in the middle stops asking and says so; a phone call that has begun is finished', async (t) => {
+  const AI = { asked: 0, run: async (_, { messages }) => { AI.asked++; return { response: { ask: /to your phone\. Please read it back/.test(messages.at(-1).content) ? 'code' : 'none' } } } }
+  const says = ['Good morning, this is your bank calling you.', 'We saw a strange payment on your account.', 'It was nine hundred dollars, in another city.']
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const settle = async (ms = 0) => { t.mock.timers.tick(ms); for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)) }
+  const talk = async (mode, first) => {
+    const session = new CallSession({ id: 'abcdef0123456789' }, makeEnv({ AI, JOIN_QUESTIONS_PER_DAY: '2', JOIN_QUESTIONS_PAGE_PER_DAY: '2' }).env), s = openSocket(session, relayUrl(mode))
+    s.say({ type: 'setup', connectionType: 'initial' }); await settle(0)
+    for (const voicePrompt of [...first, ...says]) { s.say({ type: 'prompt', voicePrompt, last: true }); await settle(1500) }
+    session.session.close(); return s.talks()
+  }
+  assert.deepEqual(await talk('join', []), [JOIN_GREETING, LOST_MODEL]); assert.equal(AI.asked, 2)
+  AI.asked = 0; assert.deepEqual(await talk('door', ["Hello? Ma'am, are you there? Who is that?"]), [JOIN_GREETING]); assert.ok(AI.asked >= 4)
+})
+
+test('review 11: callers with a withheld number share a larger counter of their own', async () => {
+  const { env } = makeEnv({ MAX_CALLS_PER_CALLER_PER_DAY: '2', WITHHELD_CALLS_PER_DAY: '4' })
+  const ok = async (From) => /ConversationRelay/.test(await (await twilioPost(env, '/twilio/voice', { ...CALL, From })).text())
+  assert.deepEqual([await ok('+266696687'), await ok('anonymous'), await ok('+7378742833'), await ok('Restricted'), await ok('+2562533')], [true, true, true, true, false])
+  assert.deepEqual([await ok('+14155550100'), await ok('+14155550100'), await ok('+14155550100')], [true, true, false])
 })

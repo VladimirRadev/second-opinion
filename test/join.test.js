@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Listener, ASKS } from '../src/join.js'
-import { CANNOT_JOIN, DOOR_GREETING, JOIN_GREETING, LOST_MODEL, isStory } from '../src/dialogue.js'
+import { CANNOT_JOIN, DOOR_GREETING, IF_ALONE, IF_GONE, JOIN_GREETING, LEAVING, LOST_MODEL, isStory } from '../src/dialogue.js'
 import { parseAsk } from '../src/llm.js'
 import { createSim, flush } from './sim.js'
 
@@ -54,7 +54,7 @@ test('the same request again: silent at first, louder after eight seconds, never
 
 test('our own warnings and greetings, echoed back by a loudspeaker, trigger nothing', () => {
   for (const kind of ASKS) assert.deepEqual(hear(new Listener(() => 0).warn(kind).say).filter(Boolean), [], kind)
-  assert.deepEqual(hear(JOIN_GREETING, DOOR_GREETING, CANNOT_JOIN, LOST_MODEL).filter(Boolean), [])
+  assert.deepEqual(hear(JOIN_GREETING, DOOR_GREETING, CANNOT_JOIN, LOST_MODEL, IF_ALONE, IF_GONE, LEAVING).filter(Boolean), [])
 })
 
 test('join mode: the ears are opened, everybody is told, warnings cannot be interrupted, ordinary talk gets no answer', async () => {
@@ -63,28 +63,24 @@ test('join mode: the ears are opened, everybody is told, warnings cannot be inte
   await sim.say('Okay.'); assert.equal(sim.sent.length, 0, 'still looking for the merge button')
   await sim.clock.advance(13000)
   assert.deepEqual(sim.sent.map((m) => m.type), ['config', 'text'])
-  assert.deepEqual(sim.sent[0].session, { partialPrompts: true, reportInputDuringAgentSpeech: 'speech', interruptible: 'none' })
+  assert.deepEqual(sim.sent[0].session, { partialPrompts: true, reportInputDuringAgentSpeech: 'any', interruptible: 'none' })
   assert.match(sim.lastTalk(), /Everybody on this call can hear me/)
   await sim.say('This is the fraud department of your bank.')
   await sim.clock.advance(60000)
-  assert.equal(sim.talks().length, 1, 'no nudges and no answers between two people')
+  assert.deepEqual(sim.talks(), [JOIN_GREETING, JOIN_GREETING], 'announced into silence, so once more; no nudges and no answers between two people')
   await sim.say('Please read me the code we', false); await sim.say('Please read me the code we texted you', false)
   assert.match(sim.lastTalk(), /^Stop\. Do not read out that code\./)
   assert.equal(sim.sent.at(-1).interruptible, false); assert.equal(sim.sent.at(-1).preemptible, false)
   await sim.say('Okay, it is four eight two one five nine.')
-  assert.equal(sim.talks().length, 2)
+  assert.equal(sim.talks().length, 3)
   assert.doesNotMatch(JSON.stringify(live), /four eight two one/, 'codes never reach the live view')
-  await sim.say('He hung up.')
-  assert.match(sim.lastTalk(), /^They are gone\. This has the signs of a scam: someone pretending to be your bank/)
+  await sim.say('He hung up.'); await sim.dtmf('1')
+  assert.match(sim.lastTalk(), /This has the signs of a scam: someone pretending to be your bank/)
   await sim.say('No, thank you, bye.')
   assert.match(sim.lastTalk(), /Goodbye/)
 })
 
-test('a phone caller who is alone gets the usual conversation; a voice that is not a story means the calls are merged', async () => {
-  const alone = createSim({ mode: 'door' })
-  await alone.setup(); await alone.say('Someone from my bank called and asked for the code they texted me')
-  assert.match(alone.lastTalk(), /^Stop there: please don't share that code/)
-  assert.ok(alone.sent.every((m) => m.type !== 'config'))
+test('the first words after the door greeting mean that the calls are merged', async () => {
   const merged = createSim({ mode: 'door' })
   await merged.setup(); await merged.say("Hello? Ma'am, are you there? Who is that?")
   assert.match(merged.lastTalk(), /Everybody on this call can hear me/)
@@ -153,7 +149,7 @@ test('the model is asked before the line announces itself, and only when the cal
   answer(true); await flush(); await sim.clock.advance(20000)
   assert.deepEqual(sim.talks(), [JOIN_GREETING]); assert.ok(!sim.ended())
   const alone = createSim({ mode: 'door', ready: async () => { checks++ } })
-  await alone.setup(); await alone.say('Someone from my bank called and asked for the code they texted me')
+  await alone.setup(); await alone.dtmf('1'); await alone.say('Someone from my bank called and asked for the code they texted me')
   assert.equal(checks, 1, 'a caller who is alone costs no check')
 })
 
@@ -197,7 +193,7 @@ test('no answer at all for nine seconds counts as a dead model; a slow one does 
 
 test('a dead model is not announced to somebody who is alone again, or after the line has left', async () => {
   const sim = createSim({ mode: 'join', ask: async () => { throw new Error('4006') } })
-  await sim.setup(); await sim.say('We saw a strange payment on your account last night.'); await sim.say('He hung up.')
+  await sim.setup(); await sim.say('We saw a strange payment on your account last night.'); await sim.dtmf('1')
   await sim.clock.advance(5000)
   assert.ok(!sim.talks().includes(LOST_MODEL)); assert.match(sim.talks()[0], /only the two of us now/)
 })

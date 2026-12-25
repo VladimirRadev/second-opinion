@@ -69,3 +69,9 @@ test('the check before a merged call: the model must recognise one plain request
   await assert.rejects(modelAnswers(ask(undefined))); await assert.rejects(ask('')('hello'))
   assert.equal(await ask({ ask: 'none' })('hello'), null)
 })
+
+test('review 12: every answer that is not one of the known labels is an error', async () => {
+  const ask = (response) => workersAsk({ run: async () => ({ response }) })('hello')
+  for (const r of ['I am sorry, I cannot help with that.', '{"ask":', { error: 'x' }, '{"answer":"code"}', '{"ask":"dance"}', { ask: null }, null]) await assert.rejects(ask(r), undefined, JSON.stringify(r))
+  assert.equal(await ask('{"ask":"none"}'), null); assert.equal(await ask({ ask: 'gift' }), 'gift')
+})

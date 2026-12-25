@@ -151,14 +151,15 @@ export const askMessages = (text) => [
   ...ASK_EXAMPLES.flatMap(([t, ask]) => [{ role: 'user', content: t }, { role: 'assistant', content: JSON.stringify({ ask }) }]),
   { role: 'user', content: String(text ?? '').slice(-700) },
 ]
-export function parseAsk(response) {
+const askLabel = (response) => {
   let j = response
   if (typeof j === 'string') { try { j = JSON.parse(j.slice(j.indexOf('{'), j.lastIndexOf('}') + 1)) } catch { return null } }
-  return ASK_LABELS.includes(j?.ask) && j.ask !== 'none' ? j.ask : null
+  return ASK_LABELS.includes(j?.ask) ? j.ask : null
 }
+export const parseAsk = (response) => { const a = askLabel(response); return a === 'none' ? null : a }
 export const workersAsk = (ai, model = NLU_MODEL) => async (text) => {
   const r = await ai.run(model, { messages: askMessages(text), max_tokens: 20, temperature: 0, response_format: { type: 'json_schema', json_schema: ASK_SCHEMA } })
-  if (!r?.response) throw new Error('empty answer')
+  if (!askLabel(r?.response)) throw new Error('unreadable answer') // never taken for a "none"
   return parseAsk(r.response)
 }
 // Asked before the line promises to listen: a request the model must recognise.

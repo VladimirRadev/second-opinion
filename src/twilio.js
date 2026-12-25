@@ -30,20 +30,27 @@ export const escapeXml = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&l
 const XML = '<?xml version="1.0" encoding="UTF-8"?>'
 const HINTS = 'gift card,verification code,one-time code,PIN,Zelle,Western Union,MoneyGram,AnyDesk,TeamViewer,bitcoin,crypto ATM,IRS,Social Security,Medicare,grandson,granddaughter,bail,customs fee,safe account'
 
-// Two people and one line: Deepgram Flux sends the transcript word by word, the line hears while it speaks, nobody talks it down.
-const JOIN = { transcriptionProvider: 'Deepgram', speechModel: 'flux', partialPrompts: 'true', reportInputDuringAgentSpeech: 'speech', interruptible: 'none', welcomeGreetingInterruptible: 'none', turnDetection: 'false' }
+const MODES = {
+  // The greeting says "press one": words do not cut it off, and keys and words count while it is still spoken (Twilio's default drops both).
+  door: { welcomeGreetingInterruptible: 'dtmf', reportInputDuringAgentSpeech: 'any' },
+  // Two people and one line: Deepgram Flux sends the transcript word by word, the line hears while it speaks, nobody talks it down.
+  join: { transcriptionProvider: 'Deepgram', speechModel: 'flux', partialPrompts: 'true', reportInputDuringAgentSpeech: 'any', interruptible: 'none', welcomeGreetingInterruptible: 'none', turnDetection: 'false' },
+}
 
-export function connectTwiml({ wsUrl, actionUrl, greeting, join = false }) {
+export function connectTwiml({ wsUrl, actionUrl, greeting, mode }) {
   const attrs = {
     url: wsUrl, ...(greeting ? { welcomeGreeting: greeting } : {}), welcomeGreetingInterruptible: 'speech', language: 'en-US',
     interruptible: 'speech', ignoreBackchannel: 'true', echoPromptFiltering: 'true', turnDetection: 'true',
     // Twilio's defaults kept on purpose: eotThreshold 0.7 + speechTimeout 1200 cut "Hi. My grandson just called me
     // crying." off from the rest of the story on a real call; a 2 s wait now and then is better than interrupting.
-    dtmfDetection: 'true', applicationReconnect: 'true', hints: HINTS, ...(join ? JOIN : {}),
+    dtmfDetection: 'true', applicationReconnect: 'true', hints: HINTS, ...MODES[mode],
   }
   const a = Object.entries(attrs).map(([k, v]) => `${k}="${escapeXml(v)}"`).join(' ')
   return `${XML}<Response><Connect action="${escapeXml(actionUrl)}"><ConversationRelay ${a}/></Connect></Response>`
 }
+
+// What Twilio puts into From when the caller hides the number: a word, or the word typed on a phone keypad (ANONYMOUS, RESTRICTED, BLOCKED, UNKNOWN, UNAVAILABLE).
+export const isWithheld = (from) => !/^\+\d{7,15}$/.test(from) || /^\+(?:266696687|7378742833|2562533|8656696|86282452253)$/.test(from)
 
 export const sayHangupTwiml = (text) => `${XML}<Response><Say>${escapeXml(text)}</Say><Hangup/></Response>`
 export const hangupTwiml = () => `${XML}<Response><Hangup/></Response>`

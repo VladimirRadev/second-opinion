@@ -2,9 +2,9 @@
 // and a guard Durable Object for the kill switch and the per-caller daily cap.
 // workerd treats every named export as an entrypoint, so only the handler and the Durable Object classes are exported.
 import { RelaySession } from './relay.js'
-import { validSignature, connectTwiml, sayHangupTwiml, hangupTwiml, hashCaller } from './twilio.js'
+import { validSignature, connectTwiml, sayHangupTwiml, hangupTwiml, hashCaller, isWithheld } from './twilio.js'
 import { modelAnswers, workersAI, workersAsk, workersNLU, DEFAULT_MODEL, NLU_MODEL } from './llm.js'
-import { DOOR_GREETING } from './dialogue.js'
+import { DOOR_GREETING, FAILED } from './dialogue.js'
 import { voiceToken } from './token.js'
 
 const GREETING = 'Hi, this is Second Opinion, an automated helper for checking suspicious calls. You never need to tell me any codes or card numbers. Who called you, and what did they want?'
@@ -53,16 +53,21 @@ export default {
     if (route === 'POST /twilio/voice') {
       const p = await signedForm(request, env)
       if (!p) return status(403)
-      const caller = await hashCaller(env.CALLER_HASH_SALT ?? '', p.get('From') ?? '')
-      const admit = await (await guard('/admit', { caller })).json()
+      const from = p.get('From') ?? '', page = from.startsWith('client:')
+      // Everybody who hides the number looks like one caller, so they share a larger counter.
+      const admit = await (await guard('/admit', !page && isWithheld(from) ? { caller: 'withheld', max: Number(env.WITHHELD_CALLS_PER_DAY ?? 40) } : { caller: await hashCaller(env.CALLER_HASH_SALT ?? '', from) })).json()
       if (!admit.ok) return xml(sayHangupTwiml(admit.reason === 'paused' ? PAUSED : CAPPED))
       const call = encodeURIComponent(p.get('CallSid') ?? '')
       // A phone caller may be alone or may merge us into another call; the page says which of the two it wants to show.
-      const mode = !(p.get('From') ?? '').startsWith('client:') ? 'door' : p.get('mode') === 'join' ? 'join' : 'solo'
-      return xml(connectTwiml({ wsUrl: `wss://${url.host}/relay?call=${call}&mode=${mode}`, actionUrl: `https://${url.host}/twilio/connect-action`, greeting: GREETINGS[mode], join: mode === 'join' }))
+      const mode = !page ? 'door' : p.get('mode') === 'join' ? 'join' : 'solo'
+      return xml(connectTwiml({ wsUrl: `wss://${url.host}/relay?call=${call}&mode=${mode}`, actionUrl: `https://${url.host}/twilio/connect-action`, greeting: GREETINGS[mode], mode }))
     }
 
-    if (route === 'POST /twilio/connect-action') return (await signedForm(request, env)) ? xml(hangupTwiml()) : status(403)
+    if (route === 'POST /twilio/connect-action') {
+      const p = await signedForm(request, env)
+      if (!p) return status(403)
+      return xml(p.get('SessionStatus') === 'failed' ? sayHangupTwiml(FAILED) : hangupTwiml())
+    }
 
     if (url.pathname === '/relay') {
       if (request.headers.get('Upgrade') !== 'websocket') return status(426, 'expected a websocket')
@@ -115,6 +120,7 @@ export class Guard {
     this.storage = state.storage
     this.max = Number(env.MAX_CALLS_PER_CALLER_PER_DAY ?? 6)
     this.maxQuestions = Number(env.JOIN_QUESTIONS_PER_DAY ?? 280)
+    this.maxFromPage = Number(env.JOIN_QUESTIONS_PAGE_PER_DAY ?? 100)
     this.now = () => Date.now()
   }
 
@@ -127,7 +133,7 @@ export class Guard {
       await this.#cleanup(day)
       const key = `cap:${day}:${body.caller}`
       const n = (await this.storage.get(key)) ?? 0
-      if (n >= this.max) return json({ ok: false, reason: 'cap' })
+      if (n >= (body.max ?? this.max)) return json({ ok: false, reason: 'cap' })
       const gkey = body.global && `cap:${day}:global:${body.global}`
       const g = gkey ? ((await this.storage.get(gkey)) ?? 0) : 0
       if (gkey && g >= body.globalMax) return json({ ok: false, reason: 'cap' })
@@ -135,11 +141,13 @@ export class Guard {
       if (gkey) await this.storage.put(gkey, g + 1)
       return json({ ok: true })
     }
-    // One more question to the model in a merged call. ok: the day's share is not used up, so another call may still be joined.
+    // One more question to the model in a merged call. ok: it fits into the day's share. A phone call that has begun is finished
+    // all the same (counted, not stopped); the page has a small share of its own and stops there, so that it cannot shut out callers.
     if (path === '/question') {
-      const key = `cap:${day}:global:questions`, n = (await this.storage.get(key)) ?? 0
-      const ok = n < this.maxQuestions && !(await this.#paused(day))
-      if (ok || !body.joining) await this.storage.put(key, n + 1)
+      const key = `cap:${day}:global:questions`, n = (await this.storage.get(key)) ?? 0, fromPage = (await this.storage.get(`${key}:page`)) ?? 0
+      const ok = n < this.maxQuestions && !(body.page && fromPage >= this.maxFromPage) && !(await this.#paused(day))
+      if (ok || !(body.joining || body.page)) await this.storage.put(key, n + 1)
+      if (ok && body.page) await this.storage.put(`${key}:page`, fromPage + 1)
       return json({ ok })
     }
     if (path === '/kill') {
@@ -151,7 +159,7 @@ export class Guard {
     }
     if (path === '/status') {
       const today = await this.storage.list({ prefix: `cap:${day}:` })
-      return json({ kill: await this.#paused(day), callersToday: [...today.keys()].filter((k) => !k.includes(':global:')).length, webCallsToday: today.get(`cap:${day}:global:web`) ?? 0, joinQuestionsToday: today.get(`cap:${day}:global:questions`) ?? 0 })
+      return json({ kill: await this.#paused(day), callersToday: [...today.keys()].filter((k) => !k.includes(':global:')).length, webCallsToday: today.get(`cap:${day}:global:web`) ?? 0, joinQuestionsToday: today.get(`cap:${day}:global:questions`) ?? 0, joinQuestionsFromPageToday: today.get(`cap:${day}:global:questions:page`) ?? 0 })
     }
     return status(404)
   }
@@ -180,6 +188,8 @@ export class CallSession {
     this.env = env
     this.tag = state.id.toString().slice(0, 12)
     this.session = null
+    this.socket = null // Twilio's, once its setup message is here
+    this.outbox = []   // said while there was no socket
     this.closeTimer = null
     this.watchers = new Set()
     this.events = []
@@ -191,6 +201,11 @@ export class CallSession {
     this.events.push(m)
     if (this.events.length > 40) this.events.shift()
     for (const w of this.watchers) try { w.send(m) } catch { this.watchers.delete(w) }
+  }
+
+  // Twilio opens a new socket after a drop: what the line said in between is said then, not lost.
+  send(m) {
+    try { this.socket.send(JSON.stringify(m)) } catch { this.outbox.push(m) }
   }
 
   fetch(request) {
@@ -205,21 +220,26 @@ export class CallSession {
       }
       return new Response(null, { status: 101, webSocket: client })
     }
-    const send = (m) => { try { server.send(JSON.stringify(m)) } catch { /* socket already gone */ } }
     clearTimeout(this.closeTimer)
-    if (this.session && !this.session.closed) this.session.setSend(send) // applicationReconnect: same call, new socket
-    else {
+    this.socket = null; this.current = server
+    if (!this.session || this.session.closed) { // else applicationReconnect: same call, new socket
+      this.outbox = []
       const { AI, AI_MODEL, NLU_MODEL: nluModel } = this.env
       const mode = new URL(request.url).searchParams.get('mode')
       const on = AI && AI_MODEL !== 'off'
       const ask = on && nluModel !== 'off' ? workersAsk(AI, nluModel || NLU_MODEL) : null
-      const count = (joining) => guardOf(this.env)('/question', { joining })
+      const page = mode === 'join'
+      const count = async (joining) => (await (await guardOf(this.env)('/question', { joining, page })).json()).ok
       this.session = new RelaySession({
-        send,
+        send: (m) => this.send(m),
         llm: on ? workersAI(AI, AI_MODEL || DEFAULT_MODEL) : null,
         nlu: on && nluModel !== 'off' ? workersNLU(AI, nluModel || NLU_MODEL) : null,
-        ask: ask && ((text) => { count(false).catch(() => {}); return ask(text) }),
-        ready: async () => Boolean(ask) && (await (await count(true)).json()).ok && modelAnswers(ask),
+        ask: ask && (async (text) => {
+          const counted = count(false)
+          if (page) { if (!(await counted)) throw new Error('the page has used its share of today') } else counted.catch(() => {})
+          return ask(text)
+        }),
+        ready: async () => Boolean(ask) && (await count(true)) && modelAnswers(ask),
         // The page has merged the calls already: a door without the wait.
         mode: mode === 'join' ? 'door' : GREETINGS[mode] ? mode : 'solo',
         limits: mode === 'join' ? { doorMs: 0 } : {},
@@ -230,11 +250,14 @@ export class CallSession {
     server.addEventListener('message', (e) => {
       let msg
       try { msg = JSON.parse(e.data) } catch { return }
+      if (this.socket !== server) { this.socket = server; for (const m of this.outbox.splice(0)) this.send(m) }
       this.session.handle(msg)
     })
     server.addEventListener('close', () => {
       // Wait briefly for a reconnect before closing the conversation.
-      if (this.session?.send === send) this.closeTimer = setTimeout(() => this.session.close(), 15000)
+      if (this.current !== server) return
+      this.socket = null
+      this.closeTimer = setTimeout(() => this.session.close(), 15000)
     })
     return new Response(null, { status: 101, webSocket: client })
   }

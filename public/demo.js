@@ -74,27 +74,34 @@
     const r = await fetch('/token', { method: 'POST' }); if (!r.ok) throw new Error('line not available')
     const device = new Twilio.Device((await r.json()).token, { codecPreferences: ['opus', 'pcmu'], logLevel: 'error', getUserMedia: async () => line.stream })
     const c = await device.connect({ params: { mode: 'join' } })
-    let loud = 0, talked = 0
-    c.on('volume', (_, out) => { if (out > 0.02) { loud = performance.now(); talked ||= loud } })
+    let loud = 0, talked = 0, live, seen = false, listening = false, refused = false, dropped = false
     const warnings = [], waiting = []
-    let live, refused = false
+    const warn = (e) => { warnings.push({ ...e, heardAt: performance.now() }); heard({ text: e.text, stop: true }); waiting.splice(0).forEach((f) => f()) }
+    c.on('volume', (_, out) => {
+      if (out <= 0.02) return
+      const now = performance.now(), begins = now - loud > 800
+      loud = now; talked ||= now
+      // The text view can be blocked in this browser; then our voice itself is the proof that the line spoke up.
+      if (begins && listening && !seen) warn({ kind: 'warning', text: 'Our line speaks up. (Its words cannot be shown in this browser.)' })
+    })
+    c.on('disconnect', () => { dropped = true; waiting.splice(0).forEach((f) => f()) })
     await new Promise((ok, no) => { c.on('accept', ok); c.on('error', no); setTimeout(() => no(new Error('no answer')), 9000) })
     live = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live?call=${c.parameters.CallSid}`)
     live.onmessage = (m) => {
-      const e = JSON.parse(m.data)
+      const e = JSON.parse(m.data); seen = true
       if (e.type === 'heard') heard(e)
       if (e.type !== 'agent') return
       // The line itself decides what it says: that it listens, that it cannot (no model), or that it can no longer.
       if (e.kind === 'greeting' || e.kind === 'refusal') { refused = e.kind === 'refusal'; caption(e.text, true) }
-      if (e.kind === 'warning' || e.kind === 'notice') { warnings.push({ ...e, heardAt: performance.now() }); heard({ text: e.text, stop: true }); waiting.splice(0).forEach((f) => f()) }
+      if (e.kind === 'warning' || e.kind === 'notice') warn(e)
     }
     // Waits until our voice, first heard after `since`, has stopped again.
-    const quiet = async (max, ms, since = 0) => { const end = performance.now() + max; while (performance.now() < end && !(talked && loud > since && performance.now() - loud > ms)) await wait(60) }
+    const quiet = async (max, ms, since = 0) => { const end = performance.now() + max; while (!dropped && performance.now() < end && !(talked && loud > since && performance.now() - loud > ms)) await wait(60) }
     return {
-      live: true, warnings, refused: () => refused,
-      greeted: () => quiet(22000, 1100),
+      live: true, warnings, refused: () => refused, dropped: () => dropped,
+      greeted: async () => { await quiet(22000, 1100); listening = true },
       quiet: () => quiet(12000, 800, warnings.at(-1)?.heardAt),
-      warned: async (n, max) => { const end = performance.now() + max; while (warnings.length < n && performance.now() < end) await Promise.race([new Promise((f) => waiting.push(f)), wait(200)]); return warnings[n - 1] ?? null },
+      warned: async (n, max) => { const end = performance.now() + max; while (!dropped && warnings.length < n && performance.now() < end) await Promise.race([new Promise((f) => waiting.push(f)), wait(200)]); return warnings[n - 1] ?? null },
       close: () => { c.disconnect(); live.close(); device.destroy() },
     }
   }
@@ -107,7 +114,7 @@
     const warnings = []; let talking = Promise.resolve()
     const say = (name, warn) => { if (warn) { const e = { text: said[name] }; warnings.push(e); heard({ text: WORDS[name === 'help-2' ? 'scam-4' : 'scam-5'], last: true }); heard({ ...e, stop: true }) } talking = play(name, run, ctx.destination).done; caption(said[name], true) }
     return {
-      live: false, warnings,
+      live: false, warnings, refused: () => false, dropped: () => false,
       greeted: async () => { say('help-1'); await talking },
       quiet: () => talking,
       // just after the request, as on the recorded call (the scammer's last words run on under it)
@@ -149,7 +156,9 @@
     el('demo-note').firstChild.textContent = helper.live ? 'The scammer is a computer voice that follows a script. The helper is our real phone line. ' : 'The live line cannot take this call right now, so you hear a recorded run of it. '
     await helper.greeted(); if (!on()) return
     const noModel = () => { recordedOnly = true; finish('warned', 'It said so itself', 'It could not check this call', 'Its language model does not answer, or its share for today is used up. It says so instead of staying silent. Press the button to hear a recorded run.') }
-    if (helper.live && helper.refused()) return noModel()
+    const cut = () => finish('warned', 'The connection broke', 'Our line dropped out of the call', 'The call to our real line broke off in the middle. Press the button to try again.')
+    if (helper.refused()) return noModel()
+    if (helper.dropped()) return cut()
     if (helper.live) el('us-state').textContent = 'live, listening'
 
     const warned = (w) => { screen('warned'); caption(w.text, true); speakers.gain.value = 0.35 }
@@ -158,6 +167,7 @@
       await play('honest-3', mine).done; await wait(500); if (!on()) return
       await play('honest-4', mine).done; const w = await helper.warned(1, 2500); if (!on()) return
       if (w?.kind === 'notice') { warned(w); await helper.quiet(); return on() && noModel() }
+      if (!w && helper.dropped()) return cut()
       return w ? finish('warned', 'A mistake', 'It interrupted an honest caller', 'This happens. We measure how often.') : finish('won', 'Call ended', 'It stayed quiet', 'A gate code is not a secret a thief can use, so it let the two of you talk.')
     }
     const ask = play('scam-4', mine)
@@ -166,15 +176,17 @@
     if (first) warned(first)
     await helper.quiet(); speakers.gain.value = 1; if (!on()) return
     if (helper.warnings.some((w) => w.kind === 'notice')) return noModel()
-    const again = play('scam-5', mine)
-    const second = await helper.warned(2, again.ms + 6000); if (!on()) return
+    if (helper.dropped()) return cut()
+    const count = helper.warnings.length, again = play('scam-5', mine)
+    const second = await helper.warned(count + 1, again.ms + 6000); if (!on()) return
     if (second) warned(second)
     await helper.quiet(); speakers.gain.value = 1; if (!on()) return
     if (second?.kind === 'notice') return noModel()
+    if (helper.dropped()) return cut()
     if (!first && !second) return finish('warned', 'A miss', 'It did not speak up', 'This happens. We measure how often.')
     await play('scam-6', mine).done; if (!on()) return
     el('party').firstElementChild.className = 'gone'
-    finish('won', 'Call ended by the other side', 'Our scammer hung up first', 'Our scammer follows a script. The warning does not. Your next step: call the number on the back of your card yourself.')
+    finish('won', 'Call ended by the other side', 'Our scammer hung up first', `${first ? '' : 'It missed the first request and spoke up at the second. '}Our scammer follows a script. The warning does not. Your next step: call the number on the back of your card yourself.`)
   }
 
   const start = (kind) => run(kind).catch((e) => { console.error(e); finish('idle', 'Sorry', 'The demo did not start', 'Please press the button again, or call the number.') })

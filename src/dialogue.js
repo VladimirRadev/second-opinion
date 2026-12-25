@@ -19,8 +19,10 @@ const PROTECT = {
   pay_giftcard: "Please don't send any money yet.",
   pay_cash_courier: "Please don't send any money yet.",
 }
-// Phone callers may be alone, or may have the stranger on their other line: one opening serves both.
-export const DOOR_GREETING = 'This is Second Opinion, an automated helper. If the caller is still on your other line, press merge calls now. If you are alone, just tell me what happened.'
+// Phone callers may be alone, or may have the stranger on their other line. The line never guesses which: a key says it.
+export const DOOR_GREETING = 'This is Second Opinion, an automated helper. If the caller is still on your other line, press merge calls now. If you are alone, press one.'
+export const IF_ALONE = 'If you are alone with me, press one.'
+export const IF_GONE = 'If they are gone, press one and we talk about it.'
 // Said to everybody as soon as the line is part of the other call: who we are, that all can hear us, and the question a scammer dislikes.
 export const JOIN_GREETING = 'Hello. This is Second Opinion, an automated helper. Everybody on this call can hear me, and I record nothing. Which company are you calling from?'
 const SAFE_RULE = 'Do not read out any code and do not pay anything on this call. Hang up and call your bank on the number on your card.'
@@ -28,11 +30,18 @@ const SAFE_RULE = 'Do not read out any code and do not pay anything on this call
 export const CANNOT_JOIN = `This is Second Opinion, an automated helper. I cannot check this call right now, so I am leaving it. ${SAFE_RULE}`
 // When the model stops answering during the call.
 export const LOST_MODEL = `I can no longer check this call well, so do not rely on me. ${SAFE_RULE}`
-// In a merged call the stranger may well say "just me", so only these words count there: the other side is gone.
-const GONE = /\b(?:i'?m alone|i am alone|(?:they|he|she|the (?:caller|other side)) (?:just )?(?:hung up|left)|(?:they'?re|he'?s|she'?s|they are|he is|she is) gone|(?:already )?hung up on me)\b/i
+// The four-minute limit of a merged call: the two others go on without us.
+export const LEAVING = 'Second Opinion has to leave this call now. Remember: no honest caller asks for a code, a card number or gift cards. You can always hang up and call back on a number you trust. Goodbye.'
+// Our own connection to Twilio broke: said by the webhook, in Twilio's voice, before the line hangs up.
+export const FAILED = `This is Second Opinion. My connection has failed, so I can no longer check this call and I am leaving it. ${SAFE_RULE}`
+// The other side is gone. Anybody in a merged call can say so: it only makes the line mention the key.
+const GONE = /\b(?:(?:they|he|she|the (?:caller|other side)) (?:just |already |have |has )*hung up|hung up on me|(?:they'?re|he'?s|she'?s|they are|he is|she is) gone(?=\s*(?:[.,!?]|$)))/i
+// A stranger who sells a couch says "just me", so that is not enough.
+const ALONE_WITH_US = /\b(?:it(?:'s| is) just me|i(?:'m| am) alone)\b/i
 const ALONE = /\b(?:just me|only me|nobody else|no one else)\b/i
 const STORY = /\b(?:(?:they|he|she|somebody|someone|some (?:man|woman|lady|guy)|a (?:man|woman|lady|guy|person)|my \w+) (?:just )?(?:called|phoned|says?|said|asked|wants?|wanted|told|texted|claims?|claimed)|i (?:just |recently )?(?:got|had|received) (?:a|an|this|another) (?:\w+ ){0,2}(?:call|text|voicemail|message)|called me)\b/i
 export const isGone = (text) => GONE.test(text)
+export const isAlone = (text) => ALONE_WITH_US.test(text.replace(/[’‘]/g, "'"))
 // "UPS called about a package I ordered": told ABOUT a call, to us. "Ma'am, I told you to hurry" is said TO somebody else on the line.
 const REPORTED = (t) => /\b(?:called|phoned|rang|texted|asked|told|wants?|wanted|said|claimed|pretend(?:ed|ing))\b/i.test(t) && /\b(?:me|my|i|i'?m|i'?ve)\b/i.test(t) && !/\b(?:you|your|ma'?am|sir)\b/i.test(t)
 export const isStory = (text) => STORY.test(text) || GONE.test(text) || ALONE.test(text) || REPORTED(text)
@@ -146,21 +155,16 @@ export class Dialogue {
     return this.#reply({ kind: 'goodbye', end: true, say: `${step ? `We're out of time, so the most important part: ${step} ` : ''}Thank you for calling Second Opinion. Goodbye.`, brief: brief('goodbye', []) })
   }
 
-  // The time limit in a merged call: the two others go on without us.
-  leave() {
-    return this.#reply({ kind: 'goodbye', end: true, say: 'Second Opinion has to leave this call now. Remember: no honest caller asks for a code, a card number or gift cards. You can always hang up and call back on a number you trust. Goodbye.', brief: brief('goodbye', []) })
-  }
-
   bye() {
     return this.#reply(this.#goodbye())
   }
 
-  // The other side left a merged call: the person is alone with us now, so say how it looked and the one safe step.
+  // The person says to be alone with us: ask what happened, or, if the line heard the stranger, say how it looked and the one safe step.
   afterJoin(signals) {
     for (const s of signals) this.signals.add(s)
     const a = (this.assessment = assess(this.signals))
     if (a.verdict === 'no_clear_signs') return this.#reply({ kind: 'info', say: 'All right, it is only the two of us now. What did they want from you?', brief: brief('info', []) })
-    return this.#reply(this.#verdict(a), ['They are gone.'])
+    return this.#reply(this.#verdict(a), ['All right, it is only the two of us now.'])
   }
 
   repeat() {

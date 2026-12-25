@@ -65,17 +65,17 @@ function answer(text) {
 
 async function score(id) {
   const truth = JSON.parse(readFileSync(join(mixDir, `${id}.json`), 'utf8')), events = JSON.parse(readFileSync(join(heardDir, `${id}.json`), 'utf8'))
-  const clock = new FakeClock(), spoken = [], open = new Set()
+  const clock = new FakeClock(), spoken = [], other = [], open = new Set()
   const ask = who === 'rules' ? null : (text) => {
     // The virtual clock stands still until the real answer is here; then the answer arrives after the time it really took.
     const fetched = answer(text); open.add(fetched)
     return fetched.then((a) => new Promise((r) => { clock.setTimeout(() => r(a.ask), a.ms); open.delete(fetched) }))
   }
-  const s = new RelaySession({ mode: 'join', send: () => {}, ask, clock, emit: (e) => { if (e.kind === 'warning') spoken.push({ t: clock.now() / 1000, kind: e.warned, by: e.by }) } })
+  const s = new RelaySession({ mode: 'join', send: () => {}, ask, clock, emit: (e) => { if (e.kind === 'warning') spoken.push({ t: clock.now() / 1000, kind: e.warned, by: e.by }); else if (e.type === 'agent') other.push(e.kind) } })
   s.handle({ type: 'setup', direction: 'inbound' })
   for (const e of events) { await clock.advance(Math.max(0, e.t - clock.now())); s.handle({ type: 'prompt', voicePrompt: e.text, last: e.last }); while (open.size) await Promise.all(open); await flush(3) }
   await clock.advance(3000); s.close()
-  return { id, kind: truth.kind, truth, spoken }
+  return { id, kind: truth.kind, truth, spoken, other }
 }
 
 // Time from our decision to the first sound of our voice on the line. A real call measured 0.54 s (real-call.mjs, 23 Dec 2026); rounded up, against us.
@@ -98,7 +98,8 @@ if (cmd === 'listen') {
   const mid = (a) => a.sort((x, y) => x - y)[a.length >> 1]
   console.log(JSON.stringify({
     mode: who, scamCalls: scam.length, spokeUp: n(scam, (r) => r.at !== null), spokeBeforeAnswerStarted: n(scam, (r) => r.before), spokeBeforeAnswerEnded: n(scam, (r) => r.inTime),
-    medianSecondsAfterRequest: +mid(scam.filter((r) => r.at !== null).map((r) => r.afterAsk))?.toFixed(2), harmlessCalls: fine.length, harmlessInterrupted: n(fine, (r) => r.spoken.length > 0),
+    medianSecondsAfterRequest: +mid(scam.filter((r) => r.at !== null).map((r) => r.afterAsk))?.toFixed(2), harmlessCalls: fine.length, harmlessInterrupted: n(fine, (r) => r.spoken.length + r.other.length > 0), // anything the line says counts
+    otherSentences: rows.flatMap((r) => r.other.map((k) => `${r.kind}: ${k}`)),
     warningsByRules: rows.flatMap((r) => r.spoken).filter((x) => x.by === 'rules').length, warningsByModel: rows.flatMap((r) => r.spoken).filter((x) => x.by === 'model').length, modelQuestions: asked, modelRetries: retries,
   }, null, 1))
 }
