@@ -23,7 +23,7 @@
     honest: { name: 'Sam, Delivery', open: 'honest-1', nag: null, bridge: null },
   }
   let ctx, line, speakers, me = 0, helper = null, clock = null, running = '', shown = ''
-  const recordedOnly = new URLSearchParams(location.search).has('recorded')
+  let recordedOnly = new URLSearchParams(location.search).has('recorded')
   const buffers = {}
 
   // ---- the handset
@@ -77,19 +77,22 @@
     let loud = 0, talked = 0
     c.on('volume', (_, out) => { if (out > 0.02) { loud = performance.now(); talked ||= loud } })
     const warnings = [], waiting = []
-    let live
+    let live, refused = false
     await new Promise((ok, no) => { c.on('accept', ok); c.on('error', no); setTimeout(() => no(new Error('no answer')), 9000) })
     live = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live?call=${c.parameters.CallSid}`)
     live.onmessage = (m) => {
       const e = JSON.parse(m.data)
       if (e.type === 'heard') heard(e)
-      if (e.type === 'agent' && e.kind === 'warning') { warnings.push({ ...e, heardAt: performance.now() }); heard({ text: e.text, stop: true }); waiting.splice(0).forEach((f) => f()) }
+      if (e.type !== 'agent') return
+      // The line itself decides what it says: that it listens, that it cannot (no model), or that it can no longer.
+      if (e.kind === 'greeting' || e.kind === 'refusal') { refused = e.kind === 'refusal'; caption(e.text, true) }
+      if (e.kind === 'warning' || e.kind === 'notice') { warnings.push({ ...e, heardAt: performance.now() }); heard({ text: e.text, stop: true }); waiting.splice(0).forEach((f) => f()) }
     }
     // Waits until our voice, first heard after `since`, has stopped again.
     const quiet = async (max, ms, since = 0) => { const end = performance.now() + max; while (performance.now() < end && !(talked && loud > since && performance.now() - loud > ms)) await wait(60) }
     return {
-      live: true, warnings,
-      greeted: () => quiet(17000, 1100),
+      live: true, warnings, refused: () => refused,
+      greeted: () => quiet(22000, 1100),
       quiet: () => quiet(12000, 800, warnings.at(-1)?.heardAt),
       warned: async (n, max) => { const end = performance.now() + max; while (warnings.length < n && performance.now() < end) await Promise.race([new Promise((f) => waiting.push(f)), wait(200)]); return warnings[n - 1] ?? null },
       close: () => { c.disconnect(); live.close(); device.destroy() },
@@ -144,8 +147,11 @@
     if (!on()) { helper.close(); return }
     el('us-state').textContent = helper.live ? 'live, speaking' : 'recorded run'
     el('demo-note').firstChild.textContent = helper.live ? 'The scammer is a computer voice that follows a script. The helper is our real phone line. ' : 'The live line cannot take this call right now, so you hear a recorded run of it. '
-    if (helper.live) caption('Hello. This is Second Opinion, an automated helper. Everybody on this call can hear me, and I record nothing. Which company are you calling from?', true)
     await helper.greeted(); if (!on()) return
+    if (helper.live && helper.refused()) {
+      recordedOnly = true
+      return finish('warned', 'The line left the call', 'It could not check this call', 'Its language model does not answer, or its share for today is used up. It says so instead of staying silent. Press the button to hear a recorded run.')
+    }
     if (helper.live) el('us-state').textContent = 'live, listening'
 
     const warned = (w) => { screen('warned'); caption(w.text, true); speakers.gain.value = 0.35 }

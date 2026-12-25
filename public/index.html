@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Second Opinion: the phone line that joins the call</title>
-<meta name="description" content="On a call that feels wrong? Press add call, dial +1 681 221 5154, press merge. An automated voice joins, tells everybody it is there, and speaks up when somebody asks for a code, a card number or gift cards.">
+<meta name="description" content="On a call that feels wrong? Press add call, dial +1 681 221 5154, press merge. An automated voice joins, tells everybody it is there, and is built to speak up when somebody asks for a code, a card number or gift cards.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23006b4f'/%3E%3Cpath d='M9 17l5 5 9-11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" href="/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
@@ -28,7 +28,8 @@
         </ol>
       </div>
       <h1>We join the call,<br>so that the scammer hangs up first.</h1>
-      <p id="pitch" class="lead">An automated voice says aloud who it is, asks which company is calling, and speaks up the moment somebody asks for a code, a card number or gift cards. No app and no account: your phone and your operator only have to be able to merge two calls.</p>
+      <p id="pitch" class="lead">An automated voice says aloud who it is, asks which company is calling, and is built to speak up when somebody asks for a code, a card number or gift cards. No app and no account: your phone and your operator only have to be able to merge two calls.</p>
+      <p class="measured">In a test with 28 made-up calls it spoke up in time in <b>12 of 14</b> scam calls, and it wrongly interrupted <b>1 of 14</b> honest ones. <a href="#proof">What that is worth</a></p>
       <section id="heard" class="heard" hidden aria-labelledby="heard-h">
         <h2 id="heard-h">What the line hears</h2>
         <ol id="heard-log"></ol>
@@ -89,13 +90,20 @@
 
   <section id="proof" class="proof" aria-labelledby="proof-h">
     <h2 id="proof-h">Does it work?</h2>
-    <div id="proof-numbers" class="numbers"><!-- filled from the gate results --></div>
+    <p class="result">In a test with 28 made-up calls it spoke up in time in 12 of 14 scam calls, and it wrongly interrupted 1 of 14 honest ones.</p>
+    <ul class="limits">
+      <li><b>In time</b> means: our voice is on the line before the person has finished the answer that gives in. One scam call got the warning too late, one got none.</li>
+      <li><b>14 scam calls are few.</b> The true share may be anywhere from 57 to 98 percent.</li>
+      <li><b>The voices were computer voices.</b> Real voices, accents, bad lines and real criminals are not tested.</li>
+      <li><b>It needs its language model.</b> With the fixed rules alone it was in time in only 2 of the 14. So it asks the model one question before it promises to listen, and if there is no answer it says so and leaves the call.</li>
+      <li><b>The calls were new to it.</b> They were written by another AI that had not seen the rules, and scored once.</li>
+    </ul>
   </section>
 
   <section class="facts">
     <div><h3>It never hides</h3><p>It says who it is and that everybody can hear it. It keeps no recording and no transcript. Some US states ask for everybody's consent to record or listen in on a call; that is why it announces itself. This is what we do, not legal advice.</p></div>
     <div><h3>Fixed words, official sources</h3><p>The computer decides only whether something is being asked for. What it then says is fixed text, based on advice from the FTC, FCC, SSA Inspector General and US Postal Inspection Service.</p></div>
-    <div><h3>What it cannot do</h3><p>It can miss a request, and it can speak up in an honest call. It never says that a call is safe. It leaves after 4 minutes. We tested it with computer voices, not with real criminals, so we do not know how often a real one hangs up.</p></div>
+    <div><h3>What it cannot do</h3><p>It can miss a request, and it can speak up in an honest call. It never says that a call is safe. It leaves after 4 minutes. Its computer time is limited: when the day's share is used up, it says that it cannot check the call. We tested it with computer voices, not with real criminals, so we do not know how often a real one hangs up.</p></div>
   </section>
 </main>
 

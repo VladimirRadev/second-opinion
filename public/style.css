@@ -31,6 +31,9 @@ main, footer { max-width: 1440px; margin: 0 auto; padding: 0 40px; }
 h1 { font-size: clamp(32px, 3.75vw, 54px); line-height: 1.04; letter-spacing: -.02em; font-weight: 800; margin: 30px 0 12px; }
 .lead { max-width: 37em; color: var(--muted); font-size: 20px; margin: 0; }
 
+.measured { max-width: 37em; font-size: 20px; margin: 14px 0 0; padding-top: 14px; border-top: 2px solid var(--line); }
+.measured b { font-weight: 800; }
+
 .handset { position: relative; height: 640px; border-radius: 46px; background: #111917; color: #fff; padding: 74px 24px 26px; display: flex; flex-direction: column; box-shadow: 0 0 0 9px #25302d, 0 24px 44px rgba(16,32,27,.22); overflow: hidden; transition: background .4s; }
 .handset[data-state="warned"] { background: #5d110a; }
 .handset[data-state="won"] { background: var(--sign-deep); }
@@ -107,9 +110,9 @@ h3 { font-size: 21px; font-weight: 800; margin: 0 0 6px; }
 .log .agent.interrupted { border-right: 6px solid var(--yellow); }
 
 .proof { margin-top: 84px; }
-.numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 18px; }
-.numbers p { margin: 0; color: var(--muted); font-size: 18px; }
-.numbers b { display: block; font-size: clamp(44px, 5vw, 72px); line-height: 1; letter-spacing: -.03em; color: var(--ink); font-weight: 800; margin-bottom: 8px; }
+.result { font-size: clamp(24px, 2.7vw, 38px); line-height: 1.2; font-weight: 800; letter-spacing: -.01em; max-width: 27em; margin: 12px 0 22px; }
+.limits { max-width: 46em; margin: 0; padding-left: 1.1em; }
+.limits li { margin-bottom: 9px; }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 64px; }
 .facts p { margin: 0; color: var(--muted); font-size: 18px; }
 footer { margin-top: 64px; padding-top: 20px; padding-bottom: 44px; color: var(--muted); font-size: 16px; }
@@ -117,7 +120,7 @@ footer { margin-top: 64px; padding-top: 20px; padding-bottom: 44px; color: var(-
 @media (max-width: 1080px) {
   .first { grid-template-columns: 1fr; }
   .right { max-width: 400px; width: 100%; margin: 0 auto; }
-  .alone, .numbers, .facts { grid-template-columns: 1fr; }
+  .alone, .facts { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .top, main, footer { padding-left: 18px; padding-right: 18px; }
