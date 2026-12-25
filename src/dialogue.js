@@ -36,12 +36,10 @@ export const LEAVING = 'Second Opinion has to leave this call now. Remember: no 
 export const FAILED = `This is Second Opinion. My connection has failed, so I can no longer check this call and I am leaving it. ${SAFE_RULE}`
 // The other side is gone. Anybody in a merged call can say so: it only makes the line mention the key.
 const GONE = /\b(?:(?:they|he|she|the (?:caller|other side)) (?:just |already |have |has )*hung up|hung up on me|(?:they'?re|he'?s|she'?s|they are|he is|she is) gone(?=\s*(?:[.,!?]|$)))/i
-// A stranger who sells a couch says "just me", so that is not enough.
-const ALONE_WITH_US = /\b(?:it(?:'s| is) just me|i(?:'m| am) alone)\b/i
-const ALONE = /\b(?:just me|only me|nobody else|no one else)\b/i
+// Said by a person who is alone, or to a scammer who asks "are you alone?": it only makes the line mention the key.
+const ALONE = /\b(?:just me|only me|nobody else|no one else|i(?:['’‘]m| am) alone)\b/i
 const STORY = /\b(?:(?:they|he|she|somebody|someone|some (?:man|woman|lady|guy)|a (?:man|woman|lady|guy|person)|my \w+) (?:just )?(?:called|phoned|says?|said|asked|wants?|wanted|told|texted|claims?|claimed)|i (?:just |recently )?(?:got|had|received) (?:a|an|this|another) (?:\w+ ){0,2}(?:call|text|voicemail|message)|called me)\b/i
 export const isGone = (text) => GONE.test(text)
-export const isAlone = (text) => ALONE_WITH_US.test(text.replace(/[’‘]/g, "'"))
 // "UPS called about a package I ordered": told ABOUT a call, to us. "Ma'am, I told you to hurry" is said TO somebody else on the line.
 const REPORTED = (t) => /\b(?:called|phoned|rang|texted|asked|told|wants?|wanted|said|claimed|pretend(?:ed|ing))\b/i.test(t) && /\b(?:me|my|i|i'?m|i'?ve)\b/i.test(t) && !/\b(?:you|your|ma'?am|sir)\b/i.test(t)
 export const isStory = (text) => STORY.test(text) || GONE.test(text) || ALONE.test(text) || REPORTED(text)

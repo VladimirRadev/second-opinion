@@ -1,6 +1,6 @@
 // One ConversationRelay call: turns Twilio's WebSocket messages into dialogue turns and streams the reply back.
 // Message reference: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages
-import { CANNOT_JOIN, Dialogue, IF_ALONE, IF_GONE, JOIN_GREETING, LEAVING, LOST_MODEL, isAlone, isGone, isStory } from './dialogue.js'
+import { CANNOT_JOIN, Dialogue, IF_ALONE, IF_GONE, JOIN_GREETING, LEAVING, LOST_MODEL, isGone, isStory } from './dialogue.js'
 import { Listener } from './join.js'
 import { buildMessages, checkSentence, grounded, splitSentences } from './llm.js'
 import { redact } from './redact.js'
@@ -48,7 +48,6 @@ export class RelaySession {
     this.before = [] // heard before the line joined
     this.joined = mode === 'join' // was ever part of a merged call
     this.announcedAt = this.joined ? this.clock.now() : null // no announcement, no question to the model
-    this.turns = 0 // finished turns after the announcement
     this.heard = [] // final prompts not yet answered; a newer prompt joins them into one caller turn
     this.metrics = { turns: 0, interrupts: 0, fallbacks: 0, firstTokenMs: [], replyMs: [], verdict: null, patterns: [] }
   }
@@ -155,7 +154,7 @@ export class RelaySession {
     this.#speak(LOST_MODEL, 'notice')
   }
 
-  // Key 1, or "it is just me" right after the announcement: one person asks for advice.
+  // Key 1, and only the key: one person asks for advice.
   #alone() {
     this.#clear('door'); this.#clear('hint')
     if (!this.joined) for (const said of this.before) this.listener.hear(said, true)
@@ -174,13 +173,11 @@ export class RelaySession {
     if (last || this.listener.signals.size > known) this.emit({ type: 'heard', text: redact(text), last, signals: [...this.listener.signals] })
     if (warning) this.#warn(warning, at, 'rules')
     if (this.announcedAt === null) return
-    if (last) this.turns += 1
     const sentence = words(text) > 3 && (last || /[.?!]$/.test(text))
     // Announced into silence, or no answer for long: whoever speaks now may not have heard it. Decided at the first sentence.
     if (sentence) this.again ??= this.joinedInSilence || at - this.announcedAt > this.#speechMs(JOIN_GREETING) + this.limits.answerMs
     if (!warning) {
-      if (last && this.turns <= 2 && isAlone(text)) { this.#alone(); return }
-      if (sentence && this.again && !this.lost && !isAlone(text)) { this.again = false; this.#speak(JOIN_GREETING, 'greeting') }
+      if (sentence && this.again && !this.lost) { this.again = false; this.#speak(JOIN_GREETING, 'greeting') }
       this.#askModel(last)
     }
     if (last) this.#hint(text)

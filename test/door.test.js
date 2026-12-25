@@ -1,7 +1,7 @@
 // The phone path: somebody dials, perhaps merges us into another call, perhaps is alone. The line never guesses which of the two it is.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CANNOT_JOIN, DOOR_GREETING, IF_ALONE, IF_GONE, JOIN_GREETING, LEAVING, LOST_MODEL, isAlone, isGone } from '../src/dialogue.js'
+import { CANNOT_JOIN, DOOR_GREETING, IF_ALONE, IF_GONE, JOIN_GREETING, LEAVING, LOST_MODEL, isGone } from '../src/dialogue.js'
 import { Listener } from '../src/join.js'
 import { createSim, flush } from './sim.js'
 
@@ -95,13 +95,16 @@ test('key 1 during the greeting: Twilio sends the key and then an "interrupt" fo
   await sim.clock.advance(10000); await sim.interrupt('All right, it is'); assert.equal(sim.session.metrics.interrupts, 1); assert.equal(sim.talks().length, n)
 })
 
-test('review 6: "it is just me" or "I am alone" works only in the first two turns after the announcement', async () => {
+test('no words ever switch to the talk with one person, not even "I am alone": a scammer asks exactly that', async () => {
   for (const t of ["No, it's just me.", 'Yes, I am alone.', "I'm alone here"]) {
     const sim = door(); await sim.setup(); await sim.clock.advance(12500); assert.deepEqual(sim.talks(), [JOIN_GREETING])
-    await sim.say('Hello?'); await sim.say(t)
-    assert.equal(sim.session.mode, 'solo', t); assert.match(sim.lastTalk(), /What did they want from you\?$/)
+    await sim.say('Are you alone?'); await sim.say(t)
+    assert.equal(sim.session.mode, 'join', t)
+    await sim.say(REQUEST); assert.match(sim.lastTalk(), STOP, t)
   }
-  assert.ok(!isAlone('Just me.') && !isAlone('Are you alone?') && !isAlone('I am not alone.') && !isAlone('Nobody else is here.'))
+  const sim = await joined(); await sim.say('Yes, I am alone.'); await sim.clock.advance(6000)
+  assert.equal(sim.lastTalk(), IF_ALONE, 'after a pause it hears about the key')
+  await sim.dtmf('1'); assert.equal(sim.session.mode, 'solo')
 })
 
 test('review 6: somebody alone who tells his story without the key is told about the key, once, after a pause', async () => {
