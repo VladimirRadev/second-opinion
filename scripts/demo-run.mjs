@@ -3,15 +3,16 @@
 // and saves what a visitor sees and hears: screen frames, the page's sounds and the helper's voice on separate tracks, the texts.
 //   node scripts/demo-run.mjs <pageUrl> <outDir> [scam|honest] [readout]      WIDTH, HEIGHT, SCALE set the picture
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const [pageUrl, outDir, kind = 'scam', readout] = process.argv.slice(2)
 const W = Number(process.env.WIDTH ?? 1440), H = Number(process.env.HEIGHT ?? 900), S = Number(process.env.SCALE ?? 1)
 mkdirSync(join(outDir, 'frames'), { recursive: true })
-const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=0', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'so-demo-'))}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
-process.on('exit', () => chrome.kill())
+const profile = mkdtempSync(join(tmpdir(), 'so-demo-'))
+const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+process.on('exit', () => { chrome.kill('SIGKILL'); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }) }) // a profile is about 70 MB
 const wsUrl = await new Promise((r) => { let b = ''; chrome.stderr.on('data', (d) => { b += d; const m = /ws:\/\/\S+/.exec(b); if (m) r(m[0]) }) })
 const ws = new WebSocket(wsUrl); await new Promise((r) => { ws.onopen = r })
 let id = 0, sessionId, t0 = 0; const pending = new Map(), times = []

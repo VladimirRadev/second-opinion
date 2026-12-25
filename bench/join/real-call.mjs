@@ -3,15 +3,16 @@
 // Records what the line heard and said, and when, plus the sound of our voice. Costs about 0.08 USD a minute.
 //   node bench/join/real-call.mjs <pageUrl> <outDir> <call.wav> [<call.wav> ...]     (starts its own muted, headless Chrome)
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 
 const [pageUrl, outDir, ...files] = process.argv.slice(2)
 mkdirSync(outDir, { recursive: true })
-const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=0', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'so-real-'))}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+const profile = mkdtempSync(join(tmpdir(), 'so-real-'))
+const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
 const wsUrl = await new Promise((r) => { let b = ''; chrome.stderr.on('data', (d) => { b += d; const m = /ws:\/\/\S+/.exec(b); if (m) r(m[0]) }) })
-process.on('exit', () => chrome.kill()) // an error must not leave an open call behind
+process.on('exit', () => { chrome.kill('SIGKILL'); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }) }) // an error must not leave an open call behind, nor 70 MB of profile
 const ws = new WebSocket(wsUrl); await new Promise((r) => { ws.onopen = r })
 let id = 0; const pending = new Map()
 ws.onmessage = (m) => { const d = JSON.parse(m.data); pending.get(d.id)?.(d); pending.delete(d.id) }
