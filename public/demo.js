@@ -148,10 +148,8 @@
     el('us-state').textContent = helper.live ? 'live, speaking' : 'recorded run'
     el('demo-note').firstChild.textContent = helper.live ? 'The scammer is a computer voice that follows a script. The helper is our real phone line. ' : 'The live line cannot take this call right now, so you hear a recorded run of it. '
     await helper.greeted(); if (!on()) return
-    if (helper.live && helper.refused()) {
-      recordedOnly = true
-      return finish('warned', 'The line left the call', 'It could not check this call', 'Its language model does not answer, or its share for today is used up. It says so instead of staying silent. Press the button to hear a recorded run.')
-    }
+    const noModel = () => { recordedOnly = true; finish('warned', 'It said so itself', 'It could not check this call', 'Its language model does not answer, or its share for today is used up. It says so instead of staying silent. Press the button to hear a recorded run.') }
+    if (helper.live && helper.refused()) return noModel()
     if (helper.live) el('us-state').textContent = 'live, listening'
 
     const warned = (w) => { screen('warned'); caption(w.text, true); speakers.gain.value = 0.35 }
@@ -159,6 +157,7 @@
       await play('honest-2', mine).done; await wait(700); if (!on()) return
       await play('honest-3', mine).done; await wait(500); if (!on()) return
       await play('honest-4', mine).done; const w = await helper.warned(1, 2500); if (!on()) return
+      if (w?.kind === 'notice') { warned(w); await helper.quiet(); return on() && noModel() }
       return w ? finish('warned', 'A mistake', 'It interrupted an honest caller', 'This happens. We measure how often.') : finish('won', 'Call ended', 'It stayed quiet', 'A gate code is not a secret a thief can use, so it let the two of you talk.')
     }
     const ask = play('scam-4', mine)
@@ -166,10 +165,12 @@
     const first = await helper.warned(1, ask.ms + 6000); if (!on()) return
     if (first) warned(first)
     await helper.quiet(); speakers.gain.value = 1; if (!on()) return
+    if (helper.warnings.some((w) => w.kind === 'notice')) return noModel()
     const again = play('scam-5', mine)
     const second = await helper.warned(2, again.ms + 6000); if (!on()) return
     if (second) warned(second)
     await helper.quiet(); speakers.gain.value = 1; if (!on()) return
+    if (second?.kind === 'notice') return noModel()
     if (!first && !second) return finish('warned', 'A miss', 'It did not speak up', 'This happens. We measure how often.')
     await play('scam-6', mine).done; if (!on()) return
     el('party').firstElementChild.className = 'gone'

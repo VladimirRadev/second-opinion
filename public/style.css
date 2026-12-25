@@ -110,7 +110,7 @@ h3 { font-size: 21px; font-weight: 800; margin: 0 0 6px; }
 .log .agent.interrupted { border-right: 6px solid var(--yellow); }
 
 .proof { margin-top: 84px; }
-.result { font-size: clamp(24px, 2.7vw, 38px); line-height: 1.2; font-weight: 800; letter-spacing: -.01em; max-width: 27em; margin: 12px 0 22px; }
+.result { font-size: clamp(24px, 2.7vw, 38px); line-height: 1.2; font-weight: 800; letter-spacing: -.01em; max-width: 27em; margin: 12px 0 22px; text-wrap: balance; }
 .limits { max-width: 46em; margin: 0; padding-left: 1.1em; }
 .limits li { margin-bottom: 9px; }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 64px; }

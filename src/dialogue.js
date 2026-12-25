@@ -27,7 +27,7 @@ const SAFE_RULE = 'Do not read out any code and do not pay anything on this call
 // Instead of the greeting, when the model does not answer: on its own the rules missed 12 of 14 scam calls (bench/join).
 export const CANNOT_JOIN = `This is Second Opinion, an automated helper. I cannot check this call right now, so I am leaving it. ${SAFE_RULE}`
 // When the model stops answering during the call.
-export const LOST_MODEL = `This is Second Opinion. I can no longer check this call well, so do not rely on me. ${SAFE_RULE}`
+export const LOST_MODEL = `I can no longer check this call well, so do not rely on me. ${SAFE_RULE}`
 // In a merged call the stranger may well say "just me", so only these words count there: the other side is gone.
 const GONE = /\b(?:i'?m alone|i am alone|(?:they|he|she|the (?:caller|other side)) (?:just )?(?:hung up|left)|(?:they'?re|he'?s|she'?s|they are|he is|she is) gone|(?:already )?hung up on me)\b/i
 const ALONE = /\b(?:just me|only me|nobody else|no one else)\b/i
