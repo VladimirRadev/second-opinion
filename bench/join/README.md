@@ -15,13 +15,19 @@ the line speaks up in time in a scam call and how often it interrupts an honest 
 - The sound: two synthetic voices (Kokoro-82M), up to 9 dB apart, line noise, telephone band, 8 kHz mu-law. Synthetic voices are clearer than real ones.
 - Tuning uses only `dev-scripts.json` (12 calls, other voices) and the *train* splits of two published sets of call transcripts.
 
-## Result, 25 Dec 2026 (one scored run, nothing tuned before or after)
+## Results, 25 Dec 2026 (nothing tuned on this set, before or after)
 
-| | Rules alone | Rules + language model |
-|---|---|---|
-| Scam calls, our voice in time (needed 12 of 14) | 2 | **12** |
-| of these, before the first word of the answer | - | 11 |
-| Honest calls interrupted (allowed 1 of 14) | 1 | **1** |
+| | Rules alone | Rules + language model, first run | The same after the review fixes, second run |
+|---|---|---|---|
+| Scam calls, our voice in time (needed 12 of 14) | 2 | **12** | **12** |
+| of these, before the first word of the answer | - | 11 | 11 |
+| Honest calls interrupted (allowed 1 of 14) | 1 | **1** | **1** |
+| Warnings by the rules / by the model | - | 2 / 19 | 2 / 19 |
+
+Why a second run: a review found codes that were not blacked out before the model reads the text ("482, 159", "forty-eight, twenty-one", ...).
+The better redaction changes some of the texts the model saw in the first run, so the first result no longer described the code. The rule, written
+down before the run: score once more, ask the model only about texts without a saved answer (26 of them), and keep the result whatever it is.
+The second run also counts every other sentence of the line in an honest call as an interruption (hints, a lost model); there was none.
 
 Both marks are met, and both exactly at the limit. What that is worth:
 
