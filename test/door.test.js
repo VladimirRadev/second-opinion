@@ -83,6 +83,18 @@ test('review 6: a person who is alone presses one and is asked what happened; th
   assert.match(late.lastTalk(), /^All right, it is only the two of us now\. This has the signs of a scam: someone pretending to be your bank/)
 })
 
+test('key 1 after a call in which the line had no reason to warn: no verdict from words it merely heard (the gate code of an honest courier)', async () => {
+  const sim = await joined(); await sim.say("Hi, it's Sam with your delivery. I'm standing downstairs with a big box."); await sim.say("The gate is locked. What's the gate code?"); await sim.say("It's pound, one nine seven five.")
+  await sim.dtmf('1'); assert.match(sim.lastTalk(), /What did they want from you\?$/); assert.ok(!sim.talks().some((t) => /scam/.test(t)))
+})
+
+test('key 1 during the greeting: Twilio sends the key and then an "interrupt" for the greeting it cut off; that is not a caller who talks over our answer', async () => {
+  const sim = door(); await sim.setup(); await sim.clock.advance(3000); await sim.say('Someone from my bank wants the code they texted me.', false)
+  await sim.dtmf('1'); await sim.interrupt('This is Second Opinion, an automated helper. If the')
+  assert.equal(sim.session.metrics.interrupts, 0); const n = sim.talks().length
+  await sim.clock.advance(10000); await sim.interrupt('All right, it is'); assert.equal(sim.session.metrics.interrupts, 1); assert.equal(sim.talks().length, n)
+})
+
 test('review 6: "it is just me" or "I am alone" works only in the first two turns after the announcement', async () => {
   for (const t of ["No, it's just me.", 'Yes, I am alone.', "I'm alone here"]) {
     const sim = door(); await sim.setup(); await sim.clock.advance(12500); assert.deepEqual(sim.talks(), [JOIN_GREETING])

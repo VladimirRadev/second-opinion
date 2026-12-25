@@ -98,7 +98,8 @@ export class RelaySession {
         return
       }
       case 'interrupt':
-        if (this.mode !== 'solo' || this.ended) return
+        // Right after key 1 it means the greeting that the key cut off, not our answer (seen on a real call, 25 Dec 2026).
+        if (this.mode !== 'solo' || this.ended || this.clock.now() - this.aloneAt < 1000) return
         this.metrics.interrupts += 1
         this.#cancel()
         this.dialogue.interrupted(msg.utteranceUntilInterrupt ?? '')
@@ -158,9 +159,10 @@ export class RelaySession {
   #alone() {
     this.#clear('door'); this.#clear('hint')
     if (!this.joined) for (const said of this.before) this.listener.hear(said, true)
-    this.mode = 'solo'
+    this.mode = 'solo'; this.aloneAt = this.clock.now()
     this.send(SOLO_CONFIG)
-    this.#turn(() => this.dialogue.afterJoin(this.listener.signals), this.clock.now())
+    // A "code" that was only mentioned (the gate code) is no sign of a scam: without a warning the person tells the story first.
+    this.#turn(() => this.dialogue.afterJoin(this.listener.warned.size ? this.listener.signals : []), this.clock.now())
   }
 
   #listen(text, last) {
