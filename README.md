@@ -15,7 +15,7 @@ ConversationRelay**, the **Twilio Voice JavaScript SDK**, Cloudflare Workers, Du
 ## Try it
 
 - **In your browser:** open **https://second-opinion.vladimirradev.workers.dev**, press *Call Second Opinion* and
-  allow the microphone. The panel on the right shows what the agent heard (codes already removed), the warning signs it
+  allow the microphone. The panel on the right shows what the agent heard (the codes it recognises are blacked out), the warning signs it
   picked up, its verdict and how fast it answered.
 - **By phone:** call **+1 (681) 221-5154** (a US number). At most 6 calls per caller and day, 4 minutes each.
 - **Demo video (2:53):** https://youtu.be/i0ZkcUHCL34 (three real calls through Twilio ConversationRelay).
@@ -33,7 +33,7 @@ step you did not hear. Press **1** to hear the advice again, **0** to end the ca
 | Technological implementation | ConversationRelay with `interruptible="speech"`, `ignoreBackchannel`, `echoPromptFiltering`, DTMF, `applicationReconnect`, scam-vocabulary `hints`; token streaming sentence by sentence; barge-in that keeps only `utteranceUntilInterrupt`; Llama 3.3 70B labels the words within a 1.0 s budget while a filler plays | Live call, panel on the right; `src/relay.js`, `src/twilio.js`; "Measured" below |
 | Design | Red flags answered first, at most two or three questions, a verdict with one safe step, a missed step repeated after an interruption, keypad 1 and 0, gentle silence handling, a fixed-text fallback so the line never goes silent | The 30-second test above; `src/dialogue.js` |
 | Potential impact | Older adults and their families, the minute after a scam call; $3.5 billion lost to imposter scams in 2025 (FTC) | "Why" below; the demo video |
-| Innovation | Called after the call, not a call screener; the AI listens, fixed sourced rules decide; it never collects secrets and strips them before any model sees them | "What makes it different" below |
+| Innovation | Called after the call, not a call screener; the AI listens, fixed sourced rules decide; it never asks for secrets, and codes are blacked out before the language model reads the text (one can slip through) | "What makes it different" below |
 | Presentation | Three real calls through Twilio in the video, the first one in the opening seconds | https://youtu.be/i0ZkcUHCL34 |
 
 How Twilio powers it, in one line: the caller reaches Twilio (a phone number or the Voice JavaScript SDK in the page),
@@ -59,9 +59,9 @@ because the scam happened on the phone and the victim is still holding it.
   sourced sentences chosen by a deterministic engine, so the advice a frightened person acts on is never improvised.
 - **It protects first.** When a red flag is heard (a code, a card number, remote access, a "safe account", gift cards,
   a cash courier), the protective sentence is spoken before anything else, without waiting for the model.
-- **It never collects secrets.** Digit runs, spoken digits, card numbers, IBANs, e-mail addresses and anything after
-  "my password is" are removed before the text reaches the model, the logs or the live view; if a caller starts reading
-  a code, the agent tells them to stop.
+- **It never asks for secrets.** Codes are blacked out before the language model reads the text. Spoken codes come in
+  many forms, so one can slip through. The same filter looks for card numbers, IBANs, e-mail addresses and passwords,
+  and runs before the live view too; when it finds something, the agent tells the caller to stop.
 
 ## How a call works
 
@@ -124,7 +124,7 @@ sequenceDiagram
 | End of caller speech to the agent's first sound, real calls | median 0.35 s (8 turns): 5 turns 0.21-0.35 s, 3 turns 2.25-2.76 s when Twilio's turn detection waited for more speech | 3 real browser calls through Twilio ConversationRelay with recorded caller lines, `scripts/browser-call.mjs` |
 | Signal labelling, model + keyword rules | precision 0.90, recall 1.00, 15 of 18 exact | 18 labelled caller sentences, `bench/nlu` (Llama 3.3 70B with worked examples; Llama 3.1 8B alone: 0.70 / 0.70) |
 | End of caller speech to the agent's first sound, re-check 19 Dec 2026 | 0.80 s, 1.00 s, 2.60 s (1 real browser call, 3 turns; the 2.6 s turn is the first story, which gets the longer 1.3 s model budget) | `scripts/browser-call.mjs` against the deployed line |
-| Unit and simulator tests | 95 passing, on every push in GitHub Actions | `npm test` (Node's built-in runner, no dependencies) |
+| Unit and simulator tests | 98 passing, on every push in GitHub Actions | `npm test` (Node's built-in runner, no dependencies) |
 
 ## Safety, privacy and abuse limits
 
@@ -152,7 +152,7 @@ Tokens (API key), webhook signature validation, and Usage Triggers.
 
 | Path | What it does |
 |---|---|
-| `src/redact.js` | Removes codes, card and account numbers, IBANs, e-mail addresses and spoken digit runs |
+| `src/redact.js` | Blacks out the codes, passwords, card and account numbers, IBANs and e-mail addresses it recognises |
 | `src/patterns.js` | Signals and the scam-pattern library (bank, family emergency, government, delivery, tech support, prize, investment) with sources |
 | `src/dialogue.js` | Questions, verdict, aftercare, reporting, barge-in recovery, early goodbye |
 | `src/llm.js` | Model labelling (few-shot, JSON schema), question wording, stream parser, output filter |
