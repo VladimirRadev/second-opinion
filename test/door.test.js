@@ -159,8 +159,8 @@ test('review 13: no question to the model while the check is still open; the wor
 
 test('review 14: once the goodbye has begun, a late answer of the model says nothing more', async () => {
   let answer; const sim = createSim({ mode: 'join', ask: () => new Promise((r) => { answer = r }) })
-  await sim.setup(); await sim.say('Good morning, this is your bank calling.'); answer(null); await flush()
-  await sim.clock.advance(239500); await sim.say('Just tell me what that text message on your screen is about.'); await sim.clock.advance(1500)
+  await sim.setup(); await sim.clock.advance(9000); await sim.say('Good morning, this is your bank calling.'); answer(null); await flush()
+  await sim.clock.advance(230500); await sim.say('Just tell me what that text message on your screen is about.'); await sim.clock.advance(1500)
   answer('code'); await flush(); await sim.clock.advance(5000)
   assert.deepEqual(sim.talks(), [LEAVING])
 })
@@ -203,4 +203,22 @@ test('two failures count only in a row: a good answer in between starts the coun
   await sim.setup()
   for (const t of ['We saw a strange payment on your account last night.', 'It was nine hundred dollars, in another city.', 'Did you travel there this week, by any chance?']) { await sim.say(t); await sim.clock.advance(5000) }
   assert.ok(n >= 6); assert.deepEqual(sim.talks(), [])
+})
+
+test('three-way call 26 Dec: "Hello?" was spoken before the announcement, its text came 1.5 s after it: the line does not cut itself off to begin again', async () => {
+  const sim = door()
+  await sim.setup(); await sim.clock.advance(12500); assert.deepEqual(sim.talks(), [JOIN_GREETING])
+  await sim.clock.advance(1500); await sim.say("Hello? Are you still there, ma'am?")
+  await sim.clock.advance(11000); await sim.say('Hello. I have a package for you. The gate is locked.')
+  assert.deepEqual(sim.talks(), [JOIN_GREETING])
+})
+
+test('three-way call 26 Dec: "He hung up." repeats no old request: the line tells about the key at once, and the next request is still caught', async () => {
+  let asked = 0
+  const sim = await joined({ ask: async (text) => { asked += 1; return /read it back/.test(text) ? 'code' : null } })
+  await sim.clock.advance(9000); await sim.say('We sent you a six digit code. Please read it back to me.'); await flush(); assert.match(sim.lastTalk(), STOP)
+  await sim.clock.advance(20000); const n = sim.talks().length, before = asked
+  await sim.say('He hung up.', false); await sim.say('He hung up.'); await flush(); await sim.clock.advance(2000)
+  assert.deepEqual(sim.talks().slice(n), [IF_GONE]); assert.equal(asked, before)
+  await sim.say('No, I am still here. Now read it back to me, that code.'); await flush(); assert.match(sim.lastTalk(), STOP)
 })

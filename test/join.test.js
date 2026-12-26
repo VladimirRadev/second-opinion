@@ -65,7 +65,7 @@ test('join mode: the ears are opened, everybody is told, warnings cannot be inte
   assert.deepEqual(sim.sent.map((m) => m.type), ['config', 'text'])
   assert.deepEqual(sim.sent[0].session, { partialPrompts: true, reportInputDuringAgentSpeech: 'any', interruptible: 'none' })
   assert.match(sim.lastTalk(), /Everybody on this call can hear me/)
-  await sim.say('This is the fraud department of your bank.')
+  await sim.clock.advance(9000); await sim.say('This is the fraud department of your bank.')
   await sim.clock.advance(60000)
   assert.deepEqual(sim.talks(), [JOIN_GREETING, JOIN_GREETING], 'announced into silence, so once more; no nudges and no answers between two people')
   await sim.say('Please read me the code we', false); await sim.say('Please read me the code we texted you', false)

@@ -174,8 +174,10 @@ export class RelaySession {
     if (warning) this.#warn(warning, at, 'rules')
     if (this.announcedAt === null) return
     const sentence = words(text) > 3 && (last || /[.?!]$/.test(text))
-    // Announced into silence, or no answer for long: whoever speaks now may not have heard it. Decided at the first sentence.
-    if (sentence) this.again ??= this.joinedInSilence || at - this.announcedAt > this.#speechMs(JOIN_GREETING) + this.limits.answerMs
+    // Announced into silence, or no answer for long: whoever speaks now may not have heard it. Decided at the first sentence
+    // spoken after it. Text comes a second or two after the voice (1.5 s in a test call): so early, somebody was there before us.
+    if (sentence && at - this.announcedAt < 2000) this.joinedInSilence = false
+    else if (sentence) this.again ??= this.joinedInSilence || at - this.announcedAt > this.#speechMs(JOIN_GREETING) + this.limits.answerMs
     if (!warning) {
       if (sentence && this.again && !this.lost) { this.again = false; this.#speak(JOIN_GREETING, 'greeting') }
       this.#askModel(last)
@@ -192,6 +194,8 @@ export class RelaySession {
   // The model reads along at the end of every sentence, one question at a time. It never chooses words: only which fixed warning fits.
   #askModel(last) {
     const text = this.listener.tail()
+    // "He hung up." asks for nothing, but the model would find the old request before it again, and the person has to hear about the key.
+    if (isGone(lastSentence(text)) && words(lastSentence(text)) < 5) return
     if (!this.ask || this.ended || this.mode !== 'join' || text === this.askedOf || text.split(' ').length < 6 || !(last || /[.?!]$/.test(text))) return
     if (this.asking) { this.askAgain = last || this.askAgain; return }
     this.asking = true; this.askedOf = text
