@@ -39,5 +39,13 @@ Both marks are met, and both exactly at the limit. What that is worth:
 Cost: 15.6 questions to the model per call (25 s on average), 17.3 neurons each, 271 neurons per call. The daily limit in `wrangler.jsonc` comes from this.
 Replay without the model: `node bench/join/gate.mjs score <mix/test> bench/join/heard/test bench/join/heard/test-answers.json both blind` (must say `modelQuestions: 0`).
 
+## The merged call in a Twilio conference (26 Dec 2026)
+
+`three-way-call.mjs` lets a conference play the operator's bridge. Two legs play computer voices, our line joins as the third, every leg is recorded.
+Both sides heard the announcement from its first word, the warning started before the stranger had finished asking for the code, the honest call got
+no interruption, and key 1 worked. It found two flaws, both fixed (tests "three-way call 26 Dec" in `test/door.test.js`).
+Not covered: no phone and no person took part. The line was reached through its Twilio app, because our account may not dial US numbers. The merge
+button of a real phone, the way through an operator and the sound in a real room are not tested.
+
 Files: `speak.py` (voices), `mix.py` (one telephone sound), `worker.js` (speech model and language model on Workers AI),
-`real-call.mjs` (one recording through a real Twilio call), `gate.mjs` (listen, then score through the real `src/relay.js`), `text-eval.mjs` (rules only, on published transcripts).
+`real-call.mjs` (one recording through a real Twilio call), `three-way-call.mjs` (a merged call), `gate.mjs` (listen, then score through the real `src/relay.js`), `text-eval.mjs` (rules only, on published transcripts).
