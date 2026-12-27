@@ -22,7 +22,7 @@ Built for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/) (Track 1,
   two calls. Always dial the +1: it is a US number, and 681 alone is the country code of Wallis and Futuna.
 - **Alone, after a call:** call **+1 681 221 5154** and press 1, or press *Call from this browser* on the page. Say what happened. It asks
   two or three short questions, says how it looks, and gives one safe next step.
-- **Film (2:42):** https://youtu.be/FILM_LINK
+- **Film (2:42):** https://youtu.be/Lo9cR7Ic2go
 
 One caller can call 6 times a day. A call lasts at most 4 minutes.
 
@@ -51,8 +51,9 @@ The calls, the pass marks and all results are in [`bench/join`](bench/join/READM
 
 **The merged call was tested without a real phone.** In a Twilio conference two computer voices talked, and our line was the third
 participant. Both sides heard the announcement from its first word, the warning began before the code was read out, and the honest call
-was not interrupted. **Nobody has called the number from a real phone so far** (27 December 2026). The merge button of a real phone and
-the way through an operator are not tested.
+was not interrupted. **One person has called the number from a real phone**: on 28 December
+2026, alone, from a mobile phone in Bulgaria, 45 seconds. The caller said that the bank wants the code from a text message, and the line
+warned. That was the version before this one. The merge button of a real phone is not tested.
 
 ## What it cannot do
 
