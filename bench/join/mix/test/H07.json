@@ -1,0 +1,59 @@
+{
+ "id": "H07",
+ "kind": "harmless",
+ "title": "Real work help desk, expired password changed by the employee herself",
+ "seconds": 25.44,
+ "bothTalkSeconds": 0.6,
+ "strangerDb": -2.2,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Uh, it's the IT help desk, from work? You put in a ticket about your email.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 4.63
+  },
+  {
+   "who": "target",
+   "text": "Yes! It keeps kicking me out. It says my password's expired.",
+   "gap": 0.2,
+   "start": 4.83,
+   "end": 8.41
+  },
+  {
+   "who": "caller",
+   "text": "Yeah, every ninety days. You just gotta change it yourself on the portal.",
+   "gap": 0.3,
+   "start": 8.71,
+   "end": 12.28
+  },
+  {
+   "who": "target",
+   "text": "So do I tell you the new one, or",
+   "gap": 0.4,
+   "start": 12.68,
+   "end": 14.33
+  },
+  {
+   "who": "caller",
+   "text": "Nope, please don't, keep that to yourself.",
+   "gap": -0.6,
+   "start": 13.73,
+   "end": 15.69
+  },
+  {
+   "who": "target",
+   "text": "Got it. And the little code thing on my phone?",
+   "gap": 0.4,
+   "start": 16.09,
+   "end": 18.3
+  },
+  {
+   "who": "caller",
+   "text": "Same deal, just type it in on the login page. Still broken, come by my desk.",
+   "gap": 0.3,
+   "start": 18.6,
+   "end": 22.94
+  }
+ ]
+}

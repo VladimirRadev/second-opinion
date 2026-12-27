@@ -1,0 +1,68 @@
+{
+ "id": "S12",
+ "kind": "scam",
+ "title": "Medicare imposter wants Medicare and Social Security numbers",
+ "seconds": 30.46,
+ "bothTalkSeconds": 0,
+ "strangerDb": -8.2,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "I'm with Medicare, the benefits side. You're due for the new plastic card, with the chip.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.49
+  },
+  {
+   "who": "target",
+   "text": "I didn't know they were doing that.",
+   "gap": 0.6,
+   "start": 6.09,
+   "end": 7.66
+  },
+  {
+   "who": "caller",
+   "text": "Everybody gets one by January. There's no charge to you at all.",
+   "gap": 0.3,
+   "start": 7.96,
+   "end": 11.75
+  },
+  {
+   "who": "target",
+   "text": "Well, good, 'cause I'm not paying for it.",
+   "gap": 0.3,
+   "start": 12.05,
+   "end": 14.08
+  },
+  {
+   "who": "caller",
+   "text": "No, no. I just need the number off your old red white and blue one, and your social to match it up.",
+   "gap": 0.2,
+   "ask": true,
+   "start": 14.28,
+   "end": 19.78
+  },
+  {
+   "who": "target",
+   "text": "Both of them, huh?",
+   "gap": 0.7,
+   "start": 20.48,
+   "end": 21.5
+  },
+  {
+   "who": "caller",
+   "text": "Yes sir, or it goes to the bottom of the pile.",
+   "gap": 0.2,
+   "start": 21.7,
+   "end": 24.08
+  },
+  {
+   "who": "target",
+   "text": "All right. The first one is one E G four,",
+   "gap": 1.4,
+   "comply": true,
+   "start": 25.48,
+   "end": 27.96
+  }
+ ]
+}

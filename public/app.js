@@ -85,6 +85,5 @@ for (const b of document.querySelectorAll('[data-digit]')) b.addEventListener('c
 
 fetch('/config').then((r) => r.json()).then((c) => {
   cfg = c
-  if (c.phone) { $('phone').hidden = false; $('phone-link').textContent = c.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '+1 ($1) $2-$3'); $('phone-link').href = `tel:${c.phone}` }
   if (!c.browserCalls) status('Browser calls are being switched on. Please check back soon.')
 }).catch(() => {})

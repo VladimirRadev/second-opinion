@@ -3,69 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Second Opinion: check a suspicious call before you act</title>
-<meta name="description" content="Just had a call that felt wrong? Call Second Opinion. A calm voice agent asks two or three questions and tells you how it looks and the one safe thing to do next. It never asks for codes or card numbers.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231f6f54'/%3E%3Cpath d='M10 17l4 4 8-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Second Opinion: the phone line that joins the call</title>
+<meta name="description" content="On a call that feels wrong? Press add call, dial +1 681 221 5154, press merge. An automated voice joins, tells everybody it is there, and is built to speak up when somebody asks for a code, a card number or gift cards.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23006b4f'/%3E%3Cpath d='M9 17l5 5 9-11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="mark" aria-hidden="true"></span>Second Opinion</div>
-  <a class="gh" href="https://github.com/VladimirRadev/second-opinion">Source code</a>
+  <span class="brand">Second Opinion</span>
+  <nav><a href="#alone">Already hung up?</a> <a href="#proof">Does it work?</a> <a href="https://github.com/VladimirRadev/second-opinion">Source code</a></nav>
 </header>
 
 <main>
-  <section class="hero">
-    <h1>Just had a call that felt wrong?<br><span>Talk it through before you act.</span></h1>
-    <p class="lead">Second Opinion is a phone line for the minute after a suspicious call. A calm voice agent asks two or three short questions, matches your answers to scam patterns published by the FTC and FCC, and tells you how it looks and the one safe thing to do next.</p>
+  <section class="first">
+    <div class="left">
+      <div class="sign">
+        <p class="sign-top">On a call that feels wrong?</p>
+        <a id="number" class="number" href="tel:+16812215154" aria-label="Call plus 1, 681, 221, 5154"><span>+1</span> <span>681</span> <span>221</span> <span>5154</span></a>
+        <ol class="steps">
+          <li><i aria-hidden="true">1</i>Press <b>Add call</b></li>
+          <li><i aria-hidden="true">2</i>Dial <b>this number</b></li>
+          <li><i aria-hidden="true">3</i>Press <b>Merge calls</b></li>
+        </ol>
+      </div>
+      <h1>We join the call,<br>so that the scammer hangs up first.</h1>
+      <p id="pitch" class="lead">An automated voice says aloud who it is, asks which company is calling, and is built to speak up when somebody asks for a code, a card number or gift cards. No app and no account: your phone and your operator only have to be able to merge two calls.</p>
+      <p class="measured">In a test with 28 made-up calls it spoke up in time in <b>12 of 14</b> scam calls, and it wrongly interrupted <b>1 of 14</b> honest ones. <a href="#proof">What that is worth</a></p>
+      <section id="heard" class="heard" hidden aria-labelledby="heard-h">
+        <h2 id="heard-h">What the line hears</h2>
+        <ol id="heard-log"></ol>
+        <p class="small">Two voices reach it as one sound. Codes are blacked out before the language model reads the text. Spoken codes come in many forms, so one can slip through.</p>
+      </section>
+    </div>
+
+    <div class="right">
+      <div id="handset" class="handset" data-state="idle">
+        <div id="sms" class="sms" hidden><b>Your Bank</b><span>482159 is your code. Do not share it with anybody.</span></div>
+        <div class="who">
+          <p id="who-line" class="who-line">Try it on this page</p>
+          <p id="who-name" class="who-name">Fraud Department</p>
+          <p id="who-time" class="who-time">It is a scammer. Ours.</p>
+        </div>
+        <ul id="party" class="party" hidden><li>Fraud Department</li><li class="us">Second Opinion <span id="us-state">joining</span></li></ul>
+        <p id="caption" class="caption" aria-live="polite">Answer, add our line to the call, and listen to what happens.</p>
+        <div class="keys">
+          <button id="demo" class="key start" type="button">Let our scammer call you</button>
+          <button id="answer" class="key answer" type="button" hidden>Answer</button>
+          <button id="add" class="key add" type="button" hidden>Add call</button>
+          <button id="merge" class="key merge" type="button" hidden>Merge calls</button>
+          <button id="readout" class="key readout" type="button" hidden>Read out the code</button>
+          <button id="stop" class="key stop" type="button" hidden>Hang up</button>
+        </div>
+      </div>
+      <p id="demo-note" class="demo-note">The scammer is a computer voice that follows a script. The helper is our real phone line. <button id="honest" class="link" type="button">Try an honest caller</button></p>
+    </div>
   </section>
 
-  <div class="grid">
-    <section class="card call" aria-labelledby="call-h">
-      <h2 id="call-h">Call from this browser</h2>
-      <p class="hint">Uses your microphone. Free. No sign-in.</p>
-      <button id="dial" class="dial" type="button"><span class="dot" aria-hidden="true"></span><span id="dial-label">Call Second Opinion</span></button>
-      <p id="status" class="status" role="status" aria-live="polite">Ready.</p>
+  <section id="alone" class="alone" aria-labelledby="call-h">
+    <div>
+      <h2 id="call-h">Already hung up? Call us alone.</h2>
+      <p>Say what happened. It asks two or three short questions and tells you how it looks and the one safe thing to do next. By phone, call the number above and press 1.</p>
+      <button id="dial" class="dial" type="button"><span id="dial-label">Call from this browser</span></button>
+      <p id="status" class="status" role="status" aria-live="polite">Uses your microphone. Free, no sign-in.</p>
       <div id="controls" class="controls" hidden>
-        <button type="button" data-digit="1">1 &middot; Repeat the advice</button>
+        <button type="button" data-digit="1">1: Repeat the advice</button>
         <button type="button" id="mute">Mute</button>
-        <button type="button" data-digit="0">0 &middot; End the call</button>
+        <button type="button" data-digit="0">0: End the call</button>
       </div>
-      <p id="phone" class="phone" hidden>Or call from any phone: <a id="phone-link" href="#"></a></p>
-
-      <h3>Not sure what to say? Try one of these</h3>
+      <h3>For example</h3>
       <ul class="samples">
         <li>"Someone from my bank's fraud team asked me to read back the code they just texted me."</li>
-        <li>"My grandson called crying. He's in jail and needs bail money, and he asked me not to tell his parents."</li>
-        <li>"A courier says my package is held until I pay a small redelivery fee."</li>
-        <li>"UPS called about a package I ordered last week. They just confirmed the delivery time."</li>
+        <li>"My grandson called crying. He needs bail money, and he asked me not to tell his parents."</li>
+        <li>"UPS called about a package I ordered. They just confirmed the delivery time."</li>
       </ul>
-      <p class="hint">Talk over it any time: it stops and listens. Press 1 to hear the advice again.</p>
-    </section>
-
-    <section class="card live" aria-labelledby="live-h">
-      <div class="live-head">
-        <h2 id="live-h">What Second Opinion hears</h2>
-        <span id="latency" class="latency" hidden></span>
-      </div>
+    </div>
+    <div class="live" aria-labelledby="live-h">
+      <div class="live-head"><h3 id="live-h">What it hears</h3><span id="latency" class="latency" hidden></span></div>
       <div id="verdict" class="verdict" hidden></div>
       <div id="chips" class="chips" aria-label="Warning signs heard"></div>
       <ol id="log" class="log" aria-live="polite">
-        <li class="empty">Start a call: the conversation appears here, with the codes and card numbers it recognises blacked out.</li>
+        <li class="empty">Start a call and the conversation appears here, with the codes and card numbers it recognises blacked out.</li>
       </ol>
-    </section>
-  </div>
+    </div>
+  </section>
+
+  <section id="proof" class="proof" aria-labelledby="proof-h">
+    <h2 id="proof-h">Does it work?</h2>
+    <p class="result">In a test with 28 made-up calls it spoke up in time in 12 of 14 scam calls, and it wrongly interrupted 1 of 14 honest ones.</p>
+    <ul class="limits">
+      <li><b>In time</b> means: our voice is on the line before the person has finished the answer that gives in. One scam call got the warning too late, one got none.</li>
+      <li><b>14 scam calls are few.</b> The true share may be anywhere from 57 to 98 percent.</li>
+      <li><b>The voices were computer voices.</b> Real voices, accents, bad lines and real criminals are not tested.</li>
+      <li><b>One call from a real phone.</b> On 28 December 2026 a person called the number alone from a mobile phone in Bulgaria, said that the bank wants the code from a text message, and was warned. That was the version before this one. We tested the merged call inside our Twilio account and from this page, not with the merge button of a real phone.</li>
+      <li><b>It needs its language model.</b> With the fixed rules alone it was in time in only 2 of the 14. So it asks the model one question before it promises to listen, and if there is no answer it says so and leaves the call.</li>
+      <li><b>The calls were new to it.</b> They were written by another AI that had not seen the rules. We scored them twice, the second time after repairing other faults, with the same result. Nothing was tuned on them.</li>
+    </ul>
+  </section>
 
   <section class="facts">
-    <div><h3>Never asks for secrets</h3><p>It never asks for codes, PINs, passwords or card numbers. Codes are blacked out before the language model reads the text. Spoken codes come in many forms, so one can slip through. When the agent notices one, it tells you to keep it to yourself.</p></div>
-    <div><h3>Advice from official sources</h3><p>Every verdict and safe step is fixed text based on FTC, FCC, SSA OIG and USPIS guidance. The AI understands your words and phrases the questions; it never invents the advice.</p></div>
-    <div><h3>Nothing is stored</h3><p>No recordings and no transcripts. Calls are limited to 4 minutes. It is an automated helper, not a bank, a company or an authority, and it never tells you a call was safe.</p></div>
+    <div><h3>It never hides</h3><p>It says who it is and that everybody can hear it. It keeps no recording and no transcript. Some US states ask for everybody's consent to record or listen in on a call; that is why it announces itself. This is what we do, not legal advice.</p></div>
+    <div><h3>Fixed words, official sources</h3><p>In a merged call the computer decides only whether something is being asked for; what it then says is always fixed text. When you call alone, a language model words some of the questions, and the advice stays fixed text. The advice is based on the FTC, FCC, SSA Inspector General and US Postal Inspection Service.</p></div>
+    <div><h3>What it cannot do</h3><p>It can miss a request, and it can speak up in an honest call. It never says that a call is safe. It leaves after 4 minutes. Its computer time is limited: when the day's share is used up, it says that it cannot check the call, and the demo on this page plays a recorded run when you press the button again. We tested it with computer voices, not with real criminals, so we do not know how often a real one hangs up.</p></div>
   </section>
 </main>
 
-<footer>Built for the Twilio Voice AI Hackathon with Twilio ConversationRelay, the Twilio Voice JavaScript SDK, Cloudflare Workers, Durable Objects and Workers AI. If anyone is in danger, hang up and call your local emergency number.</footer>
+<footer>Built for the Twilio Voice AI Hackathon with Twilio ConversationRelay, the Twilio Voice JavaScript SDK, Cloudflare Workers and Workers AI. An automated helper, not a bank and not an authority. If anybody is in danger, hang up and call your local emergency number.</footer>
 
 <script src="/vendor/twilio-voice-2.19.1.min.js"></script>
 <script src="/app.js"></script>
+<script src="/demo.js"></script>
 </body>
 </html>

@@ -1,0 +1,59 @@
+{
+ "id": "H04",
+ "kind": "harmless",
+ "title": "Garage door technician at the gate, gate code and billing",
+ "seconds": 23.27,
+ "bothTalkSeconds": 1.1,
+ "strangerDb": -4.2,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Yep, it's the garage door company. I'm the tech, I'm actually sitting outside your gate.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.45
+  },
+  {
+   "who": "target",
+   "text": "Oh, you're early! I'm still at work.",
+   "gap": 0.3,
+   "start": 5.75,
+   "end": 7.44
+  },
+  {
+   "who": "caller",
+   "text": "That's okay. Is there a code for the gate, or should I wait on you?",
+   "gap": 0.3,
+   "start": 7.74,
+   "end": 10.7
+  },
+  {
+   "who": "target",
+   "text": "My husband'll buzz you in. He's got the TV on loud, so, um,",
+   "gap": 0.5,
+   "start": 11.2,
+   "end": 14.73
+  },
+  {
+   "who": "caller",
+   "text": "I'll just call the house if he doesn't hear me.",
+   "gap": -0.7,
+   "start": 14.03,
+   "end": 15.94
+  },
+  {
+   "who": "target",
+   "text": "Thanks. And do I pay you, or",
+   "gap": 0.4,
+   "start": 16.34,
+   "end": 17.77
+  },
+  {
+   "who": "caller",
+   "text": "No, the office sends a bill after. Card, check, whatever you like.",
+   "gap": -0.4,
+   "start": 17.37,
+   "end": 20.77
+  }
+ ]
+}

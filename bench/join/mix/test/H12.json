@@ -1,0 +1,59 @@
+{
+ "id": "H12",
+ "kind": "harmless",
+ "title": "Coworker wants to swap a shift",
+ "seconds": 23.52,
+ "bothTalkSeconds": 0.7,
+ "strangerDb": -5.9,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "What was that? Hey, it's me, from work. I'm not selling anything.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 3.81
+  },
+  {
+   "who": "target",
+   "text": "Ha, sorry, ignore it. What's up?",
+   "gap": 0.2,
+   "start": 4.01,
+   "end": 5.61
+  },
+  {
+   "who": "caller",
+   "text": "So, um, can you take my Saturday shift? My kid's got a tournament in, like, the middle of nowhere.",
+   "gap": 0.3,
+   "start": 5.91,
+   "end": 11.15
+  },
+  {
+   "who": "target",
+   "text": "Saturday, Saturday. Is that the morning or",
+   "gap": 0.6,
+   "start": 11.75,
+   "end": 13.96
+  },
+  {
+   "who": "caller",
+   "text": "Morning, six to two, I know, I know, it's awful.",
+   "gap": -0.7,
+   "start": 13.26,
+   "end": 15.7
+  },
+  {
+   "who": "target",
+   "text": "I'll do it if you take my Monday.",
+   "gap": 0.4,
+   "start": 16.1,
+   "end": 17.61
+  },
+  {
+   "who": "caller",
+   "text": "Done. I'll text the boss and put it on the board. You're a lifesaver.",
+   "gap": 0.1,
+   "start": 17.71,
+   "end": 21.02
+  }
+ ]
+}

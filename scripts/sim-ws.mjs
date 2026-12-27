@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Plays Twilio's side of a call against a running Worker (wrangler dev or deployed), over real HTTP + WebSocket:
 // signed voice webhook -> TwiML -> signed WebSocket -> setup -> caller prompts (and one barge-in) -> agent replies.
+// The caller is a page visitor who calls alone: a caller with a phone number first has to press 1.
 // Usage: SIM_AUTH_TOKEN=<token> node scripts/sim-ws.mjs [baseUrl] [scenario|all]
 import { readFileSync } from 'node:fs'
 import { signatureFor } from '../src/twilio.js'
@@ -25,7 +26,7 @@ const token = process.env.SIM_AUTH_TOKEN ?? /TWILIO_AUTH_TOKEN=(.*)/.exec(readFi
 
 async function runCall(name, lines) {
   const callSid = `CA${[...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')}`
-  const params = { AccountSid: 'ACsimulator', CallSid: callSid, From: `+1555555${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`, To: '+15555550199', Direction: 'inbound', CallStatus: 'ringing' }
+  const params = { AccountSid: 'ACsimulator', CallSid: callSid, From: `client:sim-${callSid.slice(-8)}`, To: '+15555550199', Direction: 'inbound', CallStatus: 'ringing' }
   const voiceUrl = `${base}/twilio/voice`
   const res = await fetch(voiceUrl, { method: 'POST', body: new URLSearchParams(params), headers: { 'X-Twilio-Signature': await signatureFor(token, voiceUrl, params) } })
   const twiml = await res.text()

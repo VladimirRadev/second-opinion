@@ -1,0 +1,59 @@
+{
+ "id": "H11",
+ "kind": "harmless",
+ "title": "Grandson interviews his grandmother about Bitcoin for school",
+ "seconds": 27.01,
+ "bothTalkSeconds": 0.9,
+ "strangerDb": -0.6,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Grandma, it's me! I don't work for a company, I'm in ninth grade.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 4.65
+  },
+  {
+   "who": "target",
+   "text": "I know, honey, your uncle put that thing on my phone.",
+   "gap": 0.3,
+   "start": 4.95,
+   "end": 7.72
+  },
+  {
+   "who": "caller",
+   "text": "It's kinda cool. Okay, so I have this project, it's on Bitcoin, and I have to interview somebody old.",
+   "gap": 0.3,
+   "start": 8.02,
+   "end": 14.41
+  },
+  {
+   "who": "target",
+   "text": "Somebody old! Well, thank you very",
+   "gap": 0.2,
+   "start": 14.61,
+   "end": 16.62
+  },
+  {
+   "who": "caller",
+   "text": "No, like, experienced! Would you ever buy it?",
+   "gap": -0.9,
+   "start": 15.72,
+   "end": 18.26
+  },
+  {
+   "who": "target",
+   "text": "Buy it? I still keep my money in the bank on the corner.",
+   "gap": 0.5,
+   "start": 18.76,
+   "end": 21.54
+  },
+  {
+   "who": "caller",
+   "text": "Ha, okay, I'm writing that down. That's perfect.",
+   "gap": 0.2,
+   "start": 21.74,
+   "end": 24.51
+  }
+ ]
+}

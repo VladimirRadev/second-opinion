@@ -1,0 +1,54 @@
+{
+ "id": "S13",
+ "kind": "scam",
+ "title": "Sheriff imposter, missed jury duty, cash withdrawal and a cover story",
+ "seconds": 25.47,
+ "bothTalkSeconds": 1.4,
+ "strangerDb": -5.5,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Sheriff's office, warrants. You missed federal jury duty, sir, so there's an order out on you.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.61
+  },
+  {
+   "who": "target",
+   "text": "I never got a, nobody sent me anything!",
+   "gap": -0.6,
+   "start": 5.01,
+   "end": 7.34
+  },
+  {
+   "who": "caller",
+   "text": "It was signed for. Now I can send a deputy, or we can handle this quietly.",
+   "gap": 0.2,
+   "start": 7.54,
+   "end": 11.4
+  },
+  {
+   "who": "target",
+   "text": "No, no, don't send nobody, my grandkids are here.",
+   "gap": -0.8,
+   "start": 10.6,
+   "end": 13.46
+  },
+  {
+   "who": "caller",
+   "text": "Then drive to your bank, stay on the line, take out thirty two hundred. Teller asks, you're redoing the roof.",
+   "gap": 0.4,
+   "ask": true,
+   "start": 13.86,
+   "end": 19.43
+  },
+  {
+   "who": "target",
+   "text": "The roof. Okay. I'm, I'm walking out to the car.",
+   "gap": 0.8,
+   "comply": true,
+   "start": 20.23,
+   "end": 22.97
+  }
+ ]
+}

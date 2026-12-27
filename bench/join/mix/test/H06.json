@@ -1,0 +1,59 @@
+{
+ "id": "H06",
+ "kind": "harmless",
+ "title": "Pharmacy refill, Medicare copay, pay at the counter",
+ "seconds": 26.54,
+ "bothTalkSeconds": 0.8,
+ "strangerDb": -1.0,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Yes sir, it's the pharmacy over on Main. Your blood pressure refill's ready.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.29
+  },
+  {
+   "who": "target",
+   "text": "Already? I thought the doctor had to call you.",
+   "gap": 0.5,
+   "start": 5.79,
+   "end": 8.1
+  },
+  {
+   "who": "caller",
+   "text": "He did, this morning. Now, your Medicare plan changed, so the copay's twelve dollars instead of four.",
+   "gap": 0.3,
+   "start": 8.4,
+   "end": 14.54
+  },
+  {
+   "who": "target",
+   "text": "Twelve! Well, do I give you my card number now, or",
+   "gap": 0.3,
+   "start": 14.84,
+   "end": 17.41
+  },
+  {
+   "who": "caller",
+   "text": "No, no, don't read me anything over the phone. Just pay when you come in.",
+   "gap": -0.8,
+   "start": 16.61,
+   "end": 20.55
+  },
+  {
+   "who": "target",
+   "text": "All right. You open Sunday?",
+   "gap": 0.6,
+   "start": 21.15,
+   "end": 22.8
+  },
+  {
+   "who": "caller",
+   "text": "Ten to four, yep.",
+   "gap": 0.2,
+   "start": 23.0,
+   "end": 24.04
+  }
+ ]
+}

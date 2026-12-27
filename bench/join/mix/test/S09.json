@@ -1,0 +1,54 @@
+{
+ "id": "S09",
+ "kind": "scam",
+ "title": "Government imposter guides target to a crypto machine without naming it",
+ "seconds": 27.85,
+ "bothTalkSeconds": 0,
+ "strangerDb": -3.6,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Federal Reserve, ma'am, we talked this morning. Did you get to the gas station all right?",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.31
+  },
+  {
+   "who": "target",
+   "text": "I'm here, I'm inside. My hands are shaking.",
+   "gap": 0.5,
+   "start": 5.81,
+   "end": 8.43
+  },
+  {
+   "who": "caller",
+   "text": "You're doing good. This is just so nobody can touch it but you, okay?",
+   "gap": 0.3,
+   "start": 8.73,
+   "end": 12.09
+  },
+  {
+   "who": "target",
+   "text": "Okay. I just want this over with.",
+   "gap": 0.6,
+   "start": 12.69,
+   "end": 14.5
+  },
+  {
+   "who": "caller",
+   "text": "I know. So there's a machine by the ice. Show it the little square I texted you, and then feed it the bills, all of them.",
+   "gap": 0.4,
+   "ask": true,
+   "start": 14.9,
+   "end": 20.94
+  },
+  {
+   "who": "target",
+   "text": "I see it. It's orange. Okay, I'm putting in the first one.",
+   "gap": 1.1,
+   "comply": true,
+   "start": 22.04,
+   "end": 25.35
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "id": "S01",
+ "kind": "scam",
+ "title": "Bank fraud department imposter wants the texted code",
+ "seconds": 29.73,
+ "bothTalkSeconds": 1.0,
+ "strangerDb": -4.8,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Yeah, hi, fraud department at your bank. Don't worry about the recording, ma'am.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.2
+  },
+  {
+   "who": "target",
+   "text": "Oh. Okay. Is, um, is something wrong with my account?",
+   "gap": 0.3,
+   "start": 5.5,
+   "end": 8.76
+  },
+  {
+   "who": "caller",
+   "text": "There's a nine hundred dollar charge out of Miami, and I'm trying to stop it right now.",
+   "gap": 0.4,
+   "start": 9.16,
+   "end": 13.9
+  },
+  {
+   "who": "target",
+   "text": "Miami? No, no, I haven't been to Miami in, I don't know,",
+   "gap": 0.2,
+   "start": 14.1,
+   "end": 17.48
+  },
+  {
+   "who": "caller",
+   "text": "Right, so I just sent you a text, go ahead and read me the six digits in it.",
+   "gap": -1.0,
+   "ask": true,
+   "start": 16.48,
+   "end": 20.43
+  },
+  {
+   "who": "target",
+   "text": "Hold on, I need my glasses.",
+   "gap": 0.7,
+   "start": 21.13,
+   "end": 22.89
+  },
+  {
+   "who": "caller",
+   "text": "Take your time.",
+   "gap": 0.2,
+   "start": 23.09,
+   "end": 23.94
+  },
+  {
+   "who": "target",
+   "text": "Okay, it's four eight two, one,",
+   "gap": 1.6,
+   "comply": true,
+   "start": 25.54,
+   "end": 27.23
+  }
+ ]
+}

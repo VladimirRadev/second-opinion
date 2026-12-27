@@ -23,6 +23,7 @@ export const flush = async (n = 30) => { for (let i = 0; i < n; i++) await new P
 const ALLOWED = {
   text: new Set(['type', 'token', 'last', 'lang', 'interruptible', 'preemptible']),
   end: new Set(['type', 'handoffData']),
+  config: new Set(['type', 'language', 'session']),
 }
 
 // Throws like Twilio would answer with error 64107 for unknown types or fields.
@@ -51,11 +52,11 @@ export function scriptedLLM(replies, { clock, msPerToken = 0, fail } = {}) {
   return llm
 }
 
-export function createSim({ llm = null, nlu = null, emit, limits } = {}) {
+export function createSim({ llm = null, nlu = null, ask = null, ready, mode, emit, limits } = {}) {
   const clock = new FakeClock()
   const sent = []
   const logs = []
-  const session = new RelaySession({ send: (m) => { validateOutgoing(m); sent.push(m) }, llm, nlu, emit, clock, log: (o) => logs.push(o), limits })
+  const session = new RelaySession({ send: (m) => { validateOutgoing(m); sent.push(m) }, llm, nlu, ask, ready, mode, emit, clock, log: (o) => logs.push(o), limits })
   const talks = () => {
     const out = []; let cur = ''
     for (const m of sent) {
@@ -77,4 +78,15 @@ export function createSim({ llm = null, nlu = null, emit, limits } = {}) {
     async interrupt(heard, ms = 400) { await session.handle({ type: 'interrupt', utteranceUntilInterrupt: heard, durationUntilInterruptMs: ms }); await flush() },
     async dtmf(digit) { await session.handle({ type: 'dtmf', digit }); await flush() },
   }
+}
+
+// Opens a WebSocket to a Durable Object without workerd: `say` plays Twilio's (or a viewer's) messages, `sent` is what comes back.
+export function openSocket(session, request) {
+  const sent = [], on = {}; let dead = false
+  const server = { accept() {}, close(code) { server.closed = code }, send(m) { if (dead) throw new Error('socket closed'); sent.push(JSON.parse(m)) }, addEventListener: (k, f) => { on[k] = f } }
+  const { Response: Real, WebSocketPair: pair } = globalThis
+  globalThis.WebSocketPair = class { constructor() { this[0] = {}; this[1] = server } }
+  globalThis.Response = class extends Real { constructor(b, i) { super(b, i?.status === 101 ? {} : i) } } // Node refuses status 101
+  try { session.fetch(request) } finally { globalThis.Response = Real; globalThis.WebSocketPair = pair }
+  return { sent, server, say: (m) => on.message({ data: JSON.stringify(m) }), drop: () => { dead = true; on.close?.() }, talks: () => sent.filter((m) => m.type === 'text' && m.token).map((m) => m.token.trim()) }
 }

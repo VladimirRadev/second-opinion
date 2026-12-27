@@ -1,177 +1,161 @@
-# Second Opinion
+# Second Opinion: +1 681 221 5154
 
 [![tests](https://github.com/VladimirRadev/second-opinion/actions/workflows/ci.yml/badge.svg)](https://github.com/VladimirRadev/second-opinion/actions/workflows/ci.yml)
 [![live check](https://github.com/VladimirRadev/second-opinion/actions/workflows/live-check.yml/badge.svg)](https://github.com/VladimirRadev/second-opinion/actions/workflows/live-check.yml)
 
-**A phone line you call right after a call that felt wrong.** "Your bank" wanted the code they just texted you. Your
-"grandson" needs bail money tonight and begged you not to tell his parents. Before you act, call Second Opinion: a calm
-voice agent asks two or three short questions, matches your answers to the scam patterns published by the FTC, FCC,
-SSA Office of the Inspector General and US Postal Inspection Service, and tells you how it looks and the one safe
-thing to do next. You can talk over it at any time. It never asks for codes, PINs, passwords or card numbers.
+**On a call that feels wrong? Press "Add call", dial this number, press "Merge calls". We join the call, so that the scammer hangs up first.**
 
-Built for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/) (Track 1, Voice AI Agent) with **Twilio
-ConversationRelay**, the **Twilio Voice JavaScript SDK**, Cloudflare Workers, Durable Objects and Workers AI.
+A phone scam works because you are alone on the call. The caller says: hurry, stay on the line, tell nobody. Second Opinion
+is a phone number that you add to that call. An automated voice tells both sides that it is there. Then it listens, and it is
+built to speak up when somebody asks for a code, a card number, a social security number, gift cards, crypto, cash for a
+courier, or control of your computer. You need no app and no account.
+
+Built for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/) (Track 1, The Voice AI Agent).
 
 ## Try it
 
-- **In your browser:** open **https://second-opinion.vladimirradev.workers.dev**, press *Call Second Opinion* and
-  allow the microphone. The panel on the right shows what the agent heard (the codes it recognises are blacked out), the warning signs it
-  picked up, its verdict and how fast it answered.
-- **By phone:** call **+1 (681) 221-5154** (a US number). At most 6 calls per caller and day, 4 minutes each.
-- **Demo video (2:53):** https://youtu.be/i0ZkcUHCL34 (three real calls through Twilio ConversationRelay).
+- **On the page, without a phone:** open **https://second-opinion.vladimirradev.workers.dev** and press *Let our scammer call you*,
+  then *Answer*, *Add call*, *Merge calls*. The scammer is a computer voice that follows a script. The helper is the real line,
+  reached through Twilio. No sign-in, no microphone. Then press *Try an honest caller*: a courier asks for the gate code, and the
+  line should stay quiet.
+- **In a call:** press "Add call", dial **+1 681 221 5154**, press "Merge calls". Your phone and your operator must be able to merge
+  two calls. Always dial the +1: it is a US number, and 681 alone is the country code of Wallis and Futuna.
+- **Alone, after a call:** call **+1 681 221 5154** and press 1, or press *Call from this browser* on the page. Say what happened. It asks
+  two or three short questions, says how it looks, and gives one safe next step.
+- **Film (2:42):** https://youtu.be/Lo9cR7Ic2go
 
-A 30-second test for judges: say *"Someone from my bank's fraud team asked me to read back the code they just texted
-me."* You should hear "Stop there: please don't share that code with anyone" at once, then the verdict and the safe
-step. Then try *"My grandson called crying, he needs bail money and asked me not to tell his parents"*, answer its
-questions, and talk over the verdict with *"But he sounded exactly like him"*: it stops, answers, and repeats the safe
-step you did not hear. Press **1** to hear the advice again, **0** to end the call.
+One caller can call 6 times a day. A call lasts at most 4 minutes.
 
-## For judges: each criterion and where to see it
+## Does it work?
 
-| Criterion | What to look at | Where |
-|---|---|---|
-| Technological implementation | ConversationRelay with `interruptible="speech"`, `ignoreBackchannel`, `echoPromptFiltering`, DTMF, `applicationReconnect`, scam-vocabulary `hints`; token streaming sentence by sentence; barge-in that keeps only `utteranceUntilInterrupt`; Llama 3.3 70B labels the words within a 1.0 s budget while a filler plays | Live call, panel on the right; `src/relay.js`, `src/twilio.js`; "Measured" below |
-| Design | Red flags answered first, at most two or three questions, a verdict with one safe step, a missed step repeated after an interruption, keypad 1 and 0, gentle silence handling, a fixed-text fallback so the line never goes silent | The 30-second test above; `src/dialogue.js` |
-| Potential impact | Older adults and their families, the minute after a scam call; $3.5 billion lost to imposter scams in 2025 (FTC) | "Why" below; the demo video |
-| Innovation | Called after the call, not a call screener; the AI listens, fixed sourced rules decide; it never asks for secrets, and codes are blacked out before the language model reads the text (one can slip through) | "What makes it different" below |
-| Presentation | Three real calls through Twilio in the video, the first one in the opening seconds | https://youtu.be/i0ZkcUHCL34 |
+**In a test with 28 made-up calls it spoke up in time in 12 of 14 scam calls, and it wrongly interrupted 1 of 14 honest ones.**
 
-How Twilio powers it, in one line: the caller reaches Twilio (a phone number or the Voice JavaScript SDK in the page),
-Twilio ConversationRelay turns speech into text and our text back into speech, handles turn-taking and interruptions,
-and talks to our Cloudflare Worker over one WebSocket per call.
+We wrote down the pass marks before the first test sound existed: at least 12 of 14, and at most 1 of 14. It passed both, and both
+exactly at the limit. What this number means:
 
-## Why
+- **"In time"** means: our voice is on the line before the person has finished the answer that gives in. One scam call got the warning
+  too late, one got none.
+- **14 scam calls are few.** The true share may be anywhere from 57 to 98 percent (exact 95 % interval).
+- **The calls are made up.** Another AI wrote them and had not seen our rules. We scored them twice, the second time after repairing other
+  faults, with the same result. Nothing was tuned on them.
+- **The voices are synthetic**, with telephone sound and line noise. Real voices, accents and real criminals are not tested.
+- **The language model does most of the work.** The fixed rules alone were in time in only 2 of the 14 scam calls.
 
-People reported losing **$3.5 billion to imposter scams in 2025** (nearly one in three fraud reports were about them), and about
-**$16 billion to fraud overall**, the highest on record
-([FTC, 15 June 2026](https://www.ftc.gov/news-events/news/press-releases/2026/06/ftc-data-show-people-reported-losing-3-point-5-billion-imposter-scams-2025)).
-The scammer's main tool is time pressure: stay on the line, act now, tell no one. The moment that decides the loss is
-the minute after the call, when the person is alone with the decision. Second Opinion is built for that minute, for
-older adults and anyone who is not online all day; families can put the number on the fridge. It is a phone call
-because the scam happened on the phone and the victim is still holding it.
+You can repeat the scoring without an account and without the model. It takes about 35 seconds:
 
-## What makes it different
+```sh
+node bench/join/gate.mjs score bench/join/mix/test bench/join/heard/test bench/join/heard/test-answers.json both
+```
 
-- **It works after the call, not as a call screener.** It breaks the scammer's urgency with a second voice and one
-  concrete safe step ("Hang up and call the number on the back of your card yourself").
-- **AI listens, rules decide.** A language model understands the caller's own words ("he wanted me to tell him the
-  message my phone just got" is a code request, although no keyword rule matches it). The verdict and every piece of advice are fixed,
-  sourced sentences chosen by a deterministic engine, so the advice a frightened person acts on is never improvised.
-- **It protects first.** When a red flag is heard (a code, a card number, remote access, a "safe account", gift cards,
-  a cash courier), the protective sentence is spoken before anything else, without waiting for the model.
-- **It never asks for secrets.** Codes are blacked out before the language model reads the text. Spoken codes come in
-  many forms, so one can slip through. The same filter looks for card numbers, IBANs, e-mail addresses and passwords,
-  and runs before the live view too; when it finds something, the agent tells the caller to stop.
+The calls, the pass marks and all results are in [`bench/join`](bench/join/README.md).
 
-## How a call works
+**The merged call was tested without a real phone.** In a Twilio conference two computer voices talked, and our line was the third
+participant. Both sides heard the announcement from its first word, the warning began before the code was read out, and the honest call
+was not interrupted. **One person has called the number from a real phone**: on 28 December
+2026, alone, from a mobile phone in Bulgaria, 45 seconds. The caller said that the bank wants the code from a text message, and the line
+warned. That was the version before this one. The merge button of a real phone is not tested.
+
+## What it cannot do
+
+- It can miss a request, and it can speak up in an honest call. It never says that a call is safe.
+- We do not know how often a real scammer hangs up.
+- It needs its language model. Before it says that it listens, it asks the model one question. If there is no good answer, it says
+  aloud that it cannot check the call, gives the safe rule, and leaves. If the model stops answering during the call, it says that too.
+- Merged calls have a daily limit, because the computer time is limited. When it is used up, the line says that it cannot check the call.
+  The page then plays a recorded run when you press the button again, and says that it is recorded.
+- There is also a daily limit on money. When a day costs too much, the whole line pauses until the next day (UTC) and says so.
+- Codes are blacked out before the language model reads the text. Spoken codes come in many forms, so one can slip through.
+- It leaves a call after 4 minutes. It speaks English only.
+- Some US states ask for the consent of everybody on a call. The line announces itself and records nothing. This is what we do, not
+  legal advice.
+
+## How Twilio is used
+
+- **ConversationRelay** turns the call into text and our text into speech. In a merged call it listens with Deepgram Flux and sends the
+  words while they are spoken (`partialPrompts`). It also hears the call while our own voice speaks (`reportInputDuringAgentSpeech`),
+  and nobody can talk the warning down (`interruptible="none"`).
+- **The `config` message** changes the line in the middle of a call: from "one person asks for advice" to "two people talk, I listen",
+  and back when the person presses 1.
+- **The Voice JavaScript SDK**, a TwiML App and short-lived Access Tokens carry the calls from the page.
+- **Keys, reconnects and the end of a call** come from ConversationRelay too (`dtmfDetection`, `applicationReconnect`, the `action` URL).
+  If our own connection breaks, Twilio says the safe rule before the line hangs up.
+- **Request signatures** protect the webhook and the WebSocket. **A daily Usage Trigger** pauses the line when a day costs too much.
+
+## How a merged call works
 
 ```mermaid
 sequenceDiagram
-  participant C as Caller (phone or browser)
-  participant T as Twilio Voice + ConversationRelay
-  participant W as Cloudflare Worker
+  participant B as Stranger and person (one mixed sound)
+  participant T as Twilio ConversationRelay
   participant D as Durable Object (one per call)
-  participant AI as Workers AI
-  C->>T: dials the number / presses Call (Voice JS SDK, TwiML App)
-  T->>W: POST /twilio/voice (signature checked, caps checked)
-  W-->>T: TwiML <Connect><ConversationRelay .../>
-  T->>W: WebSocket /relay (signature checked)
-  W->>D: hand the socket to this call's object
-  T-->>C: greeting (ElevenLabs voice)
-  C->>T: speaks
-  T->>D: prompt (Deepgram transcript, end of turn)
-  D->>D: redact, keyword signals, red flag? speak protective line now
-  D->>AI: Llama 3.3 70B labels the words (few-shot, JSON schema)
-  D->>D: dialogue engine: next question, verdict, aftercare or goodbye
-  D->>AI: Llama 3.1 8B words a question (verdicts stay fixed text)
-  D-->>T: text tokens, streamed sentence by sentence
-  T-->>C: speech
-  C->>T: talks over the agent
-  T->>D: interrupt (what was actually heard)
-  D->>D: cancel the turn, remember the unheard safe step
+  participant AI as Llama 3.3 70B (Workers AI)
+  B->>T: the person merges our line into the call
+  D->>AI: one test question: do you answer?
+  D-->>B: "Hello. This is Second Opinion, an automated helper. Everybody on this call can hear me ..."
+  B->>T: both talk
+  T->>D: the words, while they are spoken
+  D->>D: black out codes, then the fixed rules
+  D->>AI: at the end of a sentence: is somebody asking for one of these things?
+  D-->>B: "Stop. Do not read out that code. No honest company asks for it on a call. ..."
 ```
 
-1. **Webhook.** `POST /twilio/voice` checks Twilio's `X-Twilio-Signature`, the kill switch and the per-caller daily cap
-   (only a salted hash of the number is kept, for two days), and answers with `<Connect><ConversationRelay>`:
-   `turnDetection`, `interruptible="speech"`, `ignoreBackchannel`, `echoPromptFiltering`, `dtmfDetection`,
-   `applicationReconnect` and speech `hints` for scam vocabulary (Zelle, AnyDesk, gift card, Medicare ...).
-2. **One Durable Object per call** keeps the conversation for as long as the WebSocket is open, survives a
-   ConversationRelay reconnect (same object, same state), and never stores anything after the call.
-3. **Each caller turn:** the words are redacted; keyword rules look for signals; if one is a red flag, the protective
-   sentence is spoken in about 50 ms. Otherwise a short filler ("Okay.") goes out at once while Llama 3.3 70B labels the
-   words with known signal names (1.0 s budget, 1.3 s for the first story; on time-out the keyword rules decide this
-   turn and the model's late answer joins the next one). The dialogue engine then
-   picks one of: the single most useful next question, the verdict with its reason and safe step, urgent aftercare if
-   the caller already paid or shared a code, or a goodbye (with the verdict first if the caller leaves early).
-4. **Wording.** Questions are worded by Llama 3.1 8B (acknowledge in at most eight words, then the question word for
-   word) and streamed sentence by sentence. Every sentence passes an output filter that blocks requests for secrets,
-   "it's safe" and role changes, removes digits, and drops any sentence that uses a word the caller never said
-   (apart from a short list of polite words), so the model cannot add a fact. Verdicts, safe steps and facts are always the fixed text. If the
-   model is slow, failing or out of its free allowance, the fixed text is spoken: the line never goes silent.
-5. **Interruptions.** ConversationRelay stops the speech; the agent cancels the turn at once (late tokens are dropped
-   by turn id), keeps only `utteranceUntilInterrupt` as what the caller heard, and if the safe step was cut off, it
-   comes back in the next answer ("The most important part: ...").
-6. **Silence and limits.** 12 s of silence gets "Are you still there? Take your time.", a second silence a goodbye.
-   Calls end after 4 minutes with the most important step repeated.
+1. **One mixed sound.** In a merged call two voices arrive as one, and nothing says who speaks. So the line never asks "who said it?",
+   only "is somebody asking for it now?". "We will never ask for your PIN" and "What is the gate code?" must stay quiet.
+2. **Fixed rules** (`src/join.js`) react at once to clear requests.
+3. **The language model** reads along at the end of each sentence and answers one question from a fixed list. In the test its middle
+   answer time was 0.4 seconds.
+4. **Fixed words.** In a merged call the model never writes what is said. It only chooses which fixed warning fits, and the warning counts
+   only when a fitting word was really heard.
+5. **Only the key 1** tells the line that you are alone. Words never do: a stranger could say them.
 
-## Measured
+On one real Twilio call from the browser our voice started 0.54 seconds after the decision to speak.
 
-| What | Result | How |
-|---|---|---|
-| Red flag heard to protective sentence (server) | 38-61 ms in 6 of 6 red-flag turns | 2 rounds of 5 scripted calls against the deployed Worker, `scripts/sim-ws.mjs` |
-| Caller's words to the first words (filler or answer) | median 44-50 ms per round | same runs |
-| Caller's words to the real answer (model included) | median 0.38-0.42 s, p90 0.92-1.0 s, max 1.55 s (34 turns) | same runs, `replyMs` from the live view |
-| End of caller speech to the agent's first sound, real calls | median 0.35 s (8 turns): 5 turns 0.21-0.35 s, 3 turns 2.25-2.76 s when Twilio's turn detection waited for more speech | 3 real browser calls through Twilio ConversationRelay with recorded caller lines, `scripts/browser-call.mjs` |
-| Signal labelling, model + keyword rules | precision 0.90, recall 1.00, 15 of 18 exact | 18 labelled caller sentences, `bench/nlu` (Llama 3.3 70B with worked examples; Llama 3.1 8B alone: 0.70 / 0.70) |
-| End of caller speech to the agent's first sound, re-check 19 Dec 2026 | 0.80 s, 1.00 s, 2.60 s (1 real browser call, 3 turns; the 2.6 s turn is the first story, which gets the longer 1.3 s model budget) | `scripts/browser-call.mjs` against the deployed line |
-| Unit and simulator tests | 98 passing, on every push in GitHub Actions | `npm test` (Node's built-in runner, no dependencies) |
+**When you call alone**, a language model labels your words, fixed rules decide, and the verdict and the advice are fixed text based on the
+official sources below. A small model words some of the questions, and a filter drops a sentence that asks for a secret, says that a call is
+safe, or uses a word you never said. You can talk over it: it stops, and it repeats the safe step you did not hear. Key 1 repeats the
+advice, key 0 ends the call. Measured in December 2026 with the first version: from the caller's words to the real answer 0.38 to 0.42 seconds
+in the middle and 1.55 seconds at most (34 turns, scripted calls); on 3 real browser calls 0.35 seconds in the middle from the end of the caller's speech to
+our first sound, and 2.25 to 2.76 seconds in 3 of the 8 turns, when Twilio waited for more speech.
 
-## Safety, privacy and abuse limits
+## Privacy and limits
 
-- **Never asks for secrets**; redaction runs on everything sent to the model, logged, shown or spoken.
-- **No recordings and no transcripts are stored.** Logs hold one metrics line per call (turns, interruptions,
-  fallbacks, model time, verdict, pattern names), no numbers and no caller words. The live view is sent only to the
-  browser that placed the call, keyed by its CallSid.
-- **Never says a call is safe** and never claims to be a bank or an agency. Danger words ("kidnapped", "threatened to
-  hurt") get "If anyone is in danger, hang up and call your local emergency number now."
-- **Abuse limits** (following Twilio's guide to securing voice agent demos): Twilio signatures checked on the webhook
-  and on the WebSocket handshake; no outbound calling at all; 4-minute call cap; 6 calls per caller number per day;
-  browser tokens only from this page, 10-minute lifetime, per-IP and daily caps; a daily Twilio Usage Trigger posts to
-  `/twilio/usage-alarm`, which pauses the line for the rest of that UTC day (a daily budget, so one abuser cannot
-  spend the credit judges need later; a one-off trigger can also suspend the subaccount); an admin switch pauses it by hand.
-- **Prompt injection:** the caller's words are passed as user content, the model is told to ignore instructions in
-  them, and its output only words a decision the engine already made.
+- No recordings and no transcripts are stored. The log holds counts, times and errors, no words of the call and no phone numbers.
+- The daily counter keeps a salted hash of the caller's number for at most two days.
+- The live view of a page call goes only to the browser that placed the call.
+- The line never calls anybody. Signatures are checked, calls are limited per caller, per browser address and per day.
 
-## Twilio products used
+## For judges: where to look
 
-ConversationRelay (speech recognition, text-to-speech, turn detection, interruptions, DTMF, reconnect),
-Programmable Voice TwiML (`<Connect>`, `<Say>`, `<Hangup>`), the Voice JavaScript SDK 2.19 with a TwiML App and Access
-Tokens (API key), webhook signature validation, and Usage Triggers.
+| Criterion | Where |
+|---|---|
+| Technological implementation | The page demo; `src/relay.js`, `src/join.js`, `src/twilio.js`; the test in `bench/join` that you can repeat |
+| Design | The page demo with the honest caller; what the line says when it cannot help (`src/dialogue.js`) |
+| Potential impact | People reported losing $3.5 billion to imposter scams in 2025 ([FTC, June 2026](https://www.ftc.gov/news-events/news/press-releases/2026/06/ftc-data-show-people-reported-losing-3-point-5-billion-imposter-scams-2025)) |
+| Innovation | The helper is a third voice on the call itself, not advice after it |
+| Presentation | The film; "Does it work?" and "What it cannot do" above |
 
 ## Code
 
 | Path | What it does |
 |---|---|
-| `src/redact.js` | Blacks out the codes, passwords, card and account numbers, IBANs and e-mail addresses it recognises |
-| `src/patterns.js` | Signals and the scam-pattern library (bank, family emergency, government, delivery, tech support, prize, investment) with sources |
-| `src/dialogue.js` | Questions, verdict, aftercare, reporting, barge-in recovery, early goodbye |
-| `src/llm.js` | Model labelling (few-shot, JSON schema), question wording, stream parser, output filter |
-| `src/relay.js` | One ConversationRelay session: filler, model budget, streaming, cancel, timers, live events, metrics |
-| `src/token.js` | Voice SDK Access Token (JWT, HS256) |
-| `src/twilio.js` | Request signature check, TwiML |
-| `src/worker.js` | Routes, the `CallSession` and `Guard` Durable Objects |
-| `public/` | The browser call page (Voice JS SDK 2.19.1, Apache-2.0, vendored) |
-| `test/` | Unit tests and an in-process ConversationRelay simulator that checks every outgoing message against Twilio's schema |
-| `scripts/sim-ws.mjs` | Plays Twilio's side of whole calls over real HTTP and WebSocket against a running Worker |
-| `scripts/browser-call.mjs` | Places a real browser call with recorded caller lines, records both sides and measures voice-to-voice time |
-| `bench/nlu/` | The labelling benchmark |
+| `src/worker.js` | Routes, one `CallSession` Durable Object per call, one `Guard` for pauses and daily limits |
+| `src/twilio.js`, `src/token.js` | Request signatures, TwiML for the three call modes, Voice SDK tokens |
+| `src/relay.js` | One ConversationRelay session: joining, warnings, turns, interruptions, timers |
+| `src/join.js` | The fixed rules and the fixed warnings of a merged call |
+| `src/llm.js` | The questions to the models, and the output filter |
+| `src/dialogue.js`, `src/patterns.js` | Every other sentence of the line; questions, verdicts and advice for one person alone |
+| `src/redact.js` | Blacks out codes, card and account numbers, e-mail addresses |
+| `public/` | The page; `demo.js` is the scammer call. `vendor/` holds the Twilio Voice JavaScript SDK 2.19.1 |
+| `test/` | 162 automatic tests, with a simulator that checks every message against Twilio's format |
+| `bench/join/`, `bench/nlu/` | The test with 28 calls; a small test of the labels for one person alone |
+| `scripts/` | Play whole calls against a running Worker, and press through the page with a real call |
 
 ## Run and deploy
 
 Needs Node 22 or newer. No runtime dependencies.
 
 ```sh
-npm test                                     # unit and simulator tests
+npm test
 cp .dev.vars.example .dev.vars               # local secrets; AI_MODEL=off uses fixed text only
 npx wrangler dev                             # local Worker on http://127.0.0.1:8787
 node scripts/sim-ws.mjs http://127.0.0.1:8787 all
@@ -183,20 +167,21 @@ npx wrangler secret put ADMIN_TOKEN          # for GET/POST /admin/guard (pause 
 npx wrangler deploy
 ```
 
-In the Twilio Console, point the phone number's "A call comes in" webhook and the TwiML App's Voice URL to
-`POST https://<worker>/twilio/voice`. Add a daily Usage Trigger as a daily budget: when the day's spend passes it, the line pauses until the next UTC day.
+Point the phone number's "A call comes in" webhook and the TwiML App's Voice URL to `POST https://<worker>/twilio/voice`. Change the number in
+`wrangler.jsonc` and in `public/`. The daily limits are in `wrangler.jsonc`, with the measurement behind them. A daily Usage Trigger is the
+limit on money:
 
 ```sh
 curl -X POST "https://api.twilio.com/2010-04-01/Accounts/$TWILIO_ACCOUNT_SID/Usage/Triggers.json" \
   -u "$TWILIO_ACCOUNT_SID:$TWILIO_AUTH_TOKEN" --data-urlencode "CallbackUrl=https://<worker>/twilio/usage-alarm" \
-  --data-urlencode "UsageCategory=totalprice" --data-urlencode "TriggerValue=0.80" --data-urlencode "Recurring=daily"
+  --data-urlencode "UsageCategory=totalprice" --data-urlencode "TriggerValue=1.60" --data-urlencode "Recurring=daily"
 ```
 
 A trigger without `Recurring=daily` pauses the line until you unpause it with `POST /admin/guard {"kill": false}`.
 
 ## Sources
 
-Every pattern's reason and safe step follows: FTC [imposter scams](https://consumer.ftc.gov/features/how-avoid-imposter-scams),
+The advice for one person alone follows: FTC [imposter scams](https://consumer.ftc.gov/features/how-avoid-imposter-scams),
 [fake emergencies](https://consumer.ftc.gov/articles/scammers-use-fake-emergencies-steal-your-money),
 [gift card scams](https://consumer.ftc.gov/articles/avoiding-and-reporting-gift-card-scams),
 [tech support scams](https://consumer.ftc.gov/articles/how-spot-avoid-and-report-tech-support-scams),
@@ -212,4 +197,5 @@ Second Opinion is an automated helper, not a bank, a company or an authority. It
 
 ## License
 
-MIT. The vendored Twilio Voice JavaScript SDK in `public/vendor/` is Apache-2.0 (licence file next to it).
+MIT. The Twilio Voice JavaScript SDK in `public/vendor/` is Apache-2.0, the font in
+`public/fonts/` is under the SIL Open Font License (licence files next to them). The scammer, the person and the courier on the page speak with Kokoro-82M (Apache-2.0).

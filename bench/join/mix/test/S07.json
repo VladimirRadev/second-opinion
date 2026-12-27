@@ -1,0 +1,68 @@
+{
+ "id": "S07",
+ "kind": "scam",
+ "title": "Delivery imposter wants card details for a small redelivery fee",
+ "seconds": 28.68,
+ "bothTalkSeconds": 0,
+ "strangerDb": -3.3,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Hi, yes, it's the delivery service, we've got a package for you with a bad address.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.35
+  },
+  {
+   "who": "target",
+   "text": "Oh, uh, is that the boots? I ordered some boots.",
+   "gap": 0.4,
+   "start": 5.75,
+   "end": 7.96
+  },
+  {
+   "who": "caller",
+   "text": "Probably, yeah. It's just gonna be a dollar ninety five to send it back out.",
+   "gap": 0.3,
+   "start": 8.26,
+   "end": 12.43
+  },
+  {
+   "who": "target",
+   "text": "Fine, whatever, sure.",
+   "gap": 0.3,
+   "start": 12.73,
+   "end": 13.71
+  },
+  {
+   "who": "caller",
+   "text": "Great, so what's the long number on the front of the card, and then the little three on the back?",
+   "gap": 0.4,
+   "ask": true,
+   "start": 14.11,
+   "end": 18.51
+  },
+  {
+   "who": "target",
+   "text": "Uh, hang on, wallet's in the other room.",
+   "gap": 0.5,
+   "start": 19.01,
+   "end": 20.61
+  },
+  {
+   "who": "caller",
+   "text": "No problem.",
+   "gap": 0.2,
+   "start": 20.81,
+   "end": 21.52
+  },
+  {
+   "who": "target",
+   "text": "Okay. It's a Visa, uh, four one four seven,",
+   "gap": 2.2,
+   "comply": true,
+   "start": 23.72,
+   "end": 26.18
+  }
+ ]
+}

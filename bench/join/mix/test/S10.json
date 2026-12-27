@@ -1,0 +1,61 @@
+{
+ "id": "S10",
+ "kind": "scam",
+ "title": "Card services imposter wants the PIN, worded indirectly",
+ "seconds": 24.78,
+ "bothTalkSeconds": 0.8,
+ "strangerDb": -0.8,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Card services. We're sending you a replacement today, sir, the old one got copied.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.23
+  },
+  {
+   "who": "target",
+   "text": "Copied? How in the heck did they",
+   "gap": 0.3,
+   "start": 5.53,
+   "end": 7.13
+  },
+  {
+   "who": "caller",
+   "text": "Happens at gas pumps, all the time. I'm just setting up the new one so it works like the old one.",
+   "gap": -0.8,
+   "start": 6.33,
+   "end": 11.18
+  },
+  {
+   "who": "target",
+   "text": "Okay, that makes sense, I guess.",
+   "gap": 0.4,
+   "start": 11.58,
+   "end": 13.3
+  },
+  {
+   "who": "caller",
+   "text": "So what are the four you punch in when you get cash out?",
+   "gap": 0.3,
+   "ask": true,
+   "start": 13.6,
+   "end": 15.87
+  },
+  {
+   "who": "target",
+   "text": "When I get, oh, that's my wife's birthday. Zero six one nine.",
+   "gap": 0.6,
+   "comply": true,
+   "start": 16.47,
+   "end": 20.51
+  },
+  {
+   "who": "caller",
+   "text": "Aw, that's sweet. Perfect.",
+   "gap": 0.3,
+   "start": 20.81,
+   "end": 22.28
+  }
+ ]
+}

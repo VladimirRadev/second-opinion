@@ -1,0 +1,61 @@
+{
+ "id": "S11",
+ "kind": "scam",
+ "title": "Online buyer wants a verification code, worded indirectly",
+ "seconds": 22.27,
+ "bothTalkSeconds": 1.2,
+ "strangerDb": -7.3,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "What? No company, man, I'm just calling about the couch you posted.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 4.05
+  },
+  {
+   "who": "target",
+   "text": "Oh, yeah, yeah, it's still here. Sixty bucks.",
+   "gap": 0.3,
+   "start": 4.35,
+   "end": 6.61
+  },
+  {
+   "who": "caller",
+   "text": "Cool, cool. There's just so many fakes on there, you know? I gotta make sure you're a real guy.",
+   "gap": 0.4,
+   "start": 7.01,
+   "end": 11.09
+  },
+  {
+   "who": "target",
+   "text": "I mean, I'm real, you can come look at",
+   "gap": 0.2,
+   "start": 11.29,
+   "end": 13.0
+  },
+  {
+   "who": "caller",
+   "text": "Yeah, so I just had Google shoot you something, what's it say?",
+   "gap": -0.9,
+   "ask": true,
+   "start": 12.1,
+   "end": 14.92
+  },
+  {
+   "who": "target",
+   "text": "Uh, it says Google Voice, and then, like, seven seven zero",
+   "gap": 1.0,
+   "comply": true,
+   "start": 15.92,
+   "end": 19.12
+  },
+  {
+   "who": "caller",
+   "text": "Yep, and the rest?",
+   "gap": -0.3,
+   "start": 18.82,
+   "end": 19.77
+  }
+ ]
+}

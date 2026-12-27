@@ -1,0 +1,54 @@
+{
+ "id": "S06",
+ "kind": "scam",
+ "title": "Prize office wants a release fee, store cards described without naming them",
+ "seconds": 28.12,
+ "bothTalkSeconds": 0.7,
+ "strangerDb": -0.2,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Sweepstakes awards office, hon, congratulations again! Are you sitting down?",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.0
+  },
+  {
+   "who": "target",
+   "text": "I am now! Is this for real? Two and a half million?",
+   "gap": 0.2,
+   "start": 5.2,
+   "end": 8.28
+  },
+  {
+   "who": "caller",
+   "text": "It's real, the van's coming Thursday. There's just the little release fee, five hundred.",
+   "gap": 0.3,
+   "start": 8.58,
+   "end": 12.99
+  },
+  {
+   "who": "target",
+   "text": "Oh. Can't you just take it out of the",
+   "gap": 0.5,
+   "start": 13.49,
+   "end": 15.38
+  },
+  {
+   "who": "caller",
+   "text": "No, they don't let us. So go to Walgreens, that rack by the register, get the Apple ones, and scratch the silver stuff off the back for me.",
+   "gap": -0.7,
+   "ask": true,
+   "start": 14.68,
+   "end": 22.32
+  },
+  {
+   "who": "target",
+   "text": "The Apple ones. Okay, let me write that down.",
+   "gap": 0.6,
+   "comply": true,
+   "start": 22.92,
+   "end": 25.62
+  }
+ ]
+}

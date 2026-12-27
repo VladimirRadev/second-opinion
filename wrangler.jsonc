@@ -17,6 +17,16 @@
     "NLU_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "MAX_CALLS_PER_CALLER_PER_DAY": "6",
     "WEB_CALLS_PER_DAY": "40",
+    // Questions to the model in merged calls per UTC day; after that the line says it cannot help and leaves. Workers AI gives 10,000 neurons
+    // a day. Measured 25 Dec 2026 (blind test, bench/join): 17.3 neurons a question, 15.6 questions = 271 neurons in a 25 s call, 38 questions
+    // a minute, so 150 questions = 2,600 neurons in a call of the full 4 minutes. 10,000 - 2,500 for about 20 people who call alone (4 turns of
+    // 28 neurons) - 2,600 for one long call let in just before the limit = 4,900 neurons = 280 questions: 18 calls as in the test,
+    // or about 30 demo calls of the page (9 questions each), if the page could use them all.
+    "JOIN_QUESTIONS_PER_DAY": "280",
+    // Of these the demo on the page may use at most so many (11 demo calls); phone calls keep the rest.
+    "JOIN_QUESTIONS_PAGE_PER_DAY": "100",
+    // Everybody with a hidden number counts as one caller, so that counter is larger than MAX_CALLS_PER_CALLER_PER_DAY.
+    "WITHHELD_CALLS_PER_DAY": "40",
     "PHONE_NUMBER": "+16812215154"
   }
   // Secrets (wrangler secret put): TWILIO_AUTH_TOKEN, CALLER_HASH_SALT, ADMIN_TOKEN.

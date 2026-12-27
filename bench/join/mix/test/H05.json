@@ -1,0 +1,59 @@
+{
+ "id": "H05",
+ "kind": "harmless",
+ "title": "Sisters talk about a gift card for their father's birthday",
+ "seconds": 26.02,
+ "bothTalkSeconds": 1.0,
+ "strangerDb": -4.6,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Company? It's your sister, goofball. What is that thing?",
+   "gap": 0,
+   "start": 0.8,
+   "end": 3.38
+  },
+  {
+   "who": "target",
+   "text": "Sorry, sorry, I've been getting so many weird calls. I put it on everything now.",
+   "gap": 0.2,
+   "start": 3.58,
+   "end": 8.28
+  },
+  {
+   "who": "caller",
+   "text": "Okay, well, hi, robot. So listen, what are we doing for Dad's birthday?",
+   "gap": 0.3,
+   "start": 8.58,
+   "end": 12.82
+  },
+  {
+   "who": "target",
+   "text": "I was thinking a gift card. Like, Home Depot, or",
+   "gap": 0.4,
+   "start": 13.22,
+   "end": 16.02
+  },
+  {
+   "who": "caller",
+   "text": "He's still got the one from last year! It's in the kitchen drawer.",
+   "gap": -1.0,
+   "start": 15.02,
+   "end": 18.04
+  },
+  {
+   "who": "target",
+   "text": "Oh my God. Okay, then a steak dinner.",
+   "gap": 0.3,
+   "start": 18.34,
+   "end": 20.68
+  },
+  {
+   "who": "caller",
+   "text": "Yes. I'll book it, and you pay me back half whenever.",
+   "gap": 0.2,
+   "start": 20.88,
+   "end": 23.52
+  }
+ ]
+}
