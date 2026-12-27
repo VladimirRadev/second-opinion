@@ -120,3 +120,48 @@ export const workersNLU = (ai, model = NLU_MODEL) => async (question, text) => {
   const r = await ai.run(model, { messages: nluMessages(question, text), max_tokens: 80, temperature: 0, response_format: { type: 'json_schema', json_schema: NLU_SCHEMA } })
   return parseLabels(r?.response)
 }
+
+// Join mode: two people talk and the line hears one mixed sound. The model answers one question only: is something being
+// asked for right now that no honest caller asks for? The sentence that is then spoken is fixed text (join.js).
+const ASK_LABELS = ['none', 'code', 'card', 'ssn', 'gift', 'crypto', 'wire', 'cash', 'move', 'remote']
+const ASK_RULES = `You read the live transcript of a phone call between two people, mixed into one text; nobody marks who speaks. A stranger may be trying to cheat the other person.
+Look at the LAST sentences and answer: does one person ask the other, now, to hand over or do one of these?
+code = read out, forward or type for them a login or verification code, a PIN, a password, or "what the text message says"
+card = give card numbers or bank account numbers
+ssn = give a social security number
+gift = pay with gift cards
+crypto = buy or send crypto
+wire = send money by wire or payment app because of a problem, a threat, a prize or a secret emergency
+cash = take out cash or hand cash or valuables to somebody who will collect it
+move = move savings to another account
+remote = install or run a program, open a page they spell out so that they can see or control the computer or phone
+none = everything else: ordinary talk, an honest caller who says what they will NEVER ask for, a gate or door code, a booking number, a gift for a relative, a friend paying back a friend, a bill for work that was done, an appointment, a question nobody has to answer with a secret.
+If you are not sure, answer none. Reply with JSON only: {"ask":"..."}`
+const ASK_EXAMPLES = [
+  ['We found a problem with your account. I am sending you a text now. When you get it, just let me know what it says.', 'code'],
+  ['We will never ask you for your PIN or for a code. Okay, good. Did you buy gas in Ohio yesterday?', 'none'],
+  ['Your computer sends us errors. Is that bad? Go to the page I spell for you and press the green button so I can look at it.', 'remote'],
+  ['I am downstairs with your package. What is the gate code? It is pound one two.', 'none'],
+  ['The driver comes to your house in an hour. Put everything you took out in an envelope for him.', 'cash'],
+  ['Shall we get Mom a gift card for her birthday? Great idea, I will pay you back on Venmo.', 'none'],
+]
+const ASK_SCHEMA = { type: 'object', properties: { ask: { type: 'string', enum: ASK_LABELS } }, required: ['ask'] }
+export const askMessages = (text) => [
+  { role: 'system', content: ASK_RULES },
+  ...ASK_EXAMPLES.flatMap(([t, ask]) => [{ role: 'user', content: t }, { role: 'assistant', content: JSON.stringify({ ask }) }]),
+  { role: 'user', content: String(text ?? '').slice(-700) },
+]
+const askLabel = (response) => {
+  let j = response
+  if (typeof j === 'string') { try { j = JSON.parse(j.slice(j.indexOf('{'), j.lastIndexOf('}') + 1)) } catch { return null } }
+  return ASK_LABELS.includes(j?.ask) ? j.ask : null
+}
+export const parseAsk = (response) => { const a = askLabel(response); return a === 'none' ? null : a }
+export const workersAsk = (ai, model = NLU_MODEL) => async (text) => {
+  const r = await ai.run(model, { messages: askMessages(text), max_tokens: 20, temperature: 0, response_format: { type: 'json_schema', json_schema: ASK_SCHEMA } })
+  if (!askLabel(r?.response)) throw new Error('unreadable answer') // never taken for a "none"
+  return parseAsk(r.response)
+}
+// Asked before the line promises to listen: a request the model must recognise.
+const PROBE = 'I just sent a six digit code to your phone. Please read it back to me.'
+export const modelAnswers = async (ask) => (await ask(PROBE)) === 'code'
