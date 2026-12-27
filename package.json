@@ -1,7 +1,7 @@
 {
   "name": "second-opinion",
   "version": "0.1.0",
-  "description": "A phone line that gives you a second opinion on a suspicious call. Twilio ConversationRelay + Cloudflare Workers.",
+  "description": "A phone line that joins a suspicious call and speaks up when somebody asks for a code. Twilio ConversationRelay + Cloudflare Workers.",
   "type": "module",
   "license": "MIT",
   "private": true,
