@@ -1,0 +1,59 @@
+{
+ "id": "H08",
+ "kind": "harmless",
+ "title": "Mattress delivery crew on the way",
+ "seconds": 24.79,
+ "bothTalkSeconds": 0,
+ "strangerDb": -4.2,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Hey, yeah, furniture delivery. We've got your mattress on the truck, we're maybe fifteen minutes out.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 6.01
+  },
+  {
+   "who": "target",
+   "text": "Oh, awesome. Okay, so, heads up, it's a third floor walk up.",
+   "gap": 0.3,
+   "start": 6.31,
+   "end": 10.18
+  },
+  {
+   "who": "caller",
+   "text": "Third floor. Is there an elevator, or, no, you just said. Okay.",
+   "gap": 0.4,
+   "start": 10.58,
+   "end": 13.77
+  },
+  {
+   "who": "target",
+   "text": "Yeah, sorry, man.",
+   "gap": 0.2,
+   "start": 13.97,
+   "end": 15.05
+  },
+  {
+   "who": "caller",
+   "text": "No, we've done worse. Can you move your car? Dispatch said the driveway's tight.",
+   "gap": 0.2,
+   "start": 15.25,
+   "end": 19.08
+  },
+  {
+   "who": "target",
+   "text": "I'll go do it right now.",
+   "gap": 0.4,
+   "start": 19.48,
+   "end": 20.78
+  },
+  {
+   "who": "caller",
+   "text": "Appreciate it. See you in a bit.",
+   "gap": 0.2,
+   "start": 20.98,
+   "end": 22.29
+  }
+ ]
+}

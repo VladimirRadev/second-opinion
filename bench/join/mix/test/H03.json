@@ -1,0 +1,59 @@
+{
+ "id": "H03",
+ "kind": "harmless",
+ "title": "School nurse calls a father about a fever",
+ "seconds": 24.79,
+ "bothTalkSeconds": 0.9,
+ "strangerDb": -5.0,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Uh, hello? This is the nurse at the elementary school. I've got your daughter here.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 4.58
+  },
+  {
+   "who": "target",
+   "text": "Is she okay? What happened, did she",
+   "gap": 0.1,
+   "start": 4.68,
+   "end": 6.71
+  },
+  {
+   "who": "caller",
+   "text": "She's fine, she's fine! She's got a little fever, a hundred and one.",
+   "gap": -0.9,
+   "start": 5.81,
+   "end": 9.2
+  },
+  {
+   "who": "target",
+   "text": "Okay. Okay. She said her throat hurt this morning.",
+   "gap": 0.4,
+   "start": 9.6,
+   "end": 12.91
+  },
+  {
+   "who": "caller",
+   "text": "Yeah, so she'll need to go home. Can you or her mom come get her?",
+   "gap": 0.2,
+   "start": 13.11,
+   "end": 16.31
+  },
+  {
+   "who": "target",
+   "text": "I can be there in, like, twenty minutes.",
+   "gap": 0.5,
+   "start": 16.81,
+   "end": 19.01
+  },
+  {
+   "who": "caller",
+   "text": "Great. Just bring your ID to the front office, same as always.",
+   "gap": 0.2,
+   "start": 19.21,
+   "end": 22.29
+  }
+ ]
+}

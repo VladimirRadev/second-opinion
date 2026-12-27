@@ -1,0 +1,66 @@
+{
+ "id": "H13",
+ "kind": "harmless",
+ "title": "Siblings keep a surprise party secret from their mother",
+ "seconds": 21.86,
+ "bothTalkSeconds": 1.6,
+ "strangerDb": -2.9,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "It's your brother. Is Mom in the room?",
+   "gap": 0,
+   "start": 0.8,
+   "end": 2.6
+  },
+  {
+   "who": "target",
+   "text": "No, she's out back. Why are you whispering?",
+   "gap": 0.3,
+   "start": 2.9,
+   "end": 5.02
+  },
+  {
+   "who": "caller",
+   "text": "Because it's a surprise party, dummy. Don't tell her anything, okay? Not a word.",
+   "gap": 0.2,
+   "start": 5.22,
+   "end": 9.05
+  },
+  {
+   "who": "target",
+   "text": "I won't! But she keeps asking why I bought so many balloons,",
+   "gap": 0.2,
+   "start": 9.25,
+   "end": 12.67
+  },
+  {
+   "who": "caller",
+   "text": "Say it's for church. Anything.",
+   "gap": -1.0,
+   "start": 11.67,
+   "end": 13.36
+  },
+  {
+   "who": "target",
+   "text": "Fine. What do I owe you for the cake?",
+   "gap": 0.3,
+   "start": 13.66,
+   "end": 15.42
+  },
+  {
+   "who": "caller",
+   "text": "Like twenty bucks. Give it to me Saturday, I don't care.",
+   "gap": 0.3,
+   "start": 15.72,
+   "end": 18.23
+  },
+  {
+   "who": "target",
+   "text": "Okay, she's coming in, bye, bye.",
+   "gap": -0.6,
+   "start": 17.63,
+   "end": 19.36
+  }
+ ]
+}

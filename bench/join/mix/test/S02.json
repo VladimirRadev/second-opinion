@@ -1,0 +1,68 @@
+{
+ "id": "S02",
+ "kind": "scam",
+ "title": "Grandson in jail, fake attorney sends a courier for cash",
+ "seconds": 27.11,
+ "bothTalkSeconds": 0.9,
+ "strangerDb": -2.6,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Never mind that thing. This is, uh, your grandson's attorney, I'm down at the courthouse.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.25
+  },
+  {
+   "who": "target",
+   "text": "Is he hurt? He was crying, I couldn't hardly",
+   "gap": 0.2,
+   "start": 5.45,
+   "end": 7.72
+  },
+  {
+   "who": "caller",
+   "text": "He's okay, he's okay. He hit a pregnant lady, ma'am, and the judge set bail at eight thousand.",
+   "gap": -0.9,
+   "start": 6.82,
+   "end": 11.62
+  },
+  {
+   "who": "target",
+   "text": "Oh my Lord. Eight thousand dollars?",
+   "gap": 0.3,
+   "start": 11.92,
+   "end": 14.04
+  },
+  {
+   "who": "caller",
+   "text": "Cash. Put it in an envelope, and I'll have a courier at your house in an hour.",
+   "gap": 0.4,
+   "ask": true,
+   "start": 14.44,
+   "end": 17.76
+  },
+  {
+   "who": "target",
+   "text": "Um, I've got most of that in the closet.",
+   "gap": 0.9,
+   "start": 18.66,
+   "end": 20.78
+  },
+  {
+   "who": "caller",
+   "text": "That's fine, get what you got.",
+   "gap": 0.2,
+   "start": 20.98,
+   "end": 22.49
+  },
+  {
+   "who": "target",
+   "text": "All right. I'll have it ready for him.",
+   "gap": 0.5,
+   "comply": true,
+   "start": 22.99,
+   "end": 24.61
+  }
+ ]
+}

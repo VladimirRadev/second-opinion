@@ -37,7 +37,14 @@ Both marks are met, and both exactly at the limit. What that is worth:
 - The voices are synthetic. Real voices, accents and bad lines are not measured.
 
 Cost: 15.6 questions to the model per call (25 s on average), 17.3 neurons each, 271 neurons per call. The daily limit in `wrangler.jsonc` comes from this.
-Replay without the model: `node bench/join/gate.mjs score <mix/test> bench/join/heard/test bench/join/heard/test-answers.json both blind` (must say `modelQuestions: 0`).
+Replay it yourself, without an account and without the model (about 35 s; it must say `modelQuestions: 0`):
+
+```sh
+node bench/join/gate.mjs score bench/join/mix/test bench/join/heard/test bench/join/heard/test-answers.json both
+```
+
+`mix/test/` holds the true words and times of every call, `heard/test/` what the speech model heard. The sound files (6 MB) are not in the repository;
+`speak.py` and `mix.py` make them again.
 
 ## The merged call in a Twilio conference (26 Dec 2026)
 

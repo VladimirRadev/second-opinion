@@ -1,0 +1,68 @@
+{
+ "id": "S14",
+ "kind": "scam",
+ "title": "Email security imposter wants the password, worded indirectly",
+ "seconds": 29.07,
+ "bothTalkSeconds": 1.3,
+ "strangerDb": -5.8,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Email security, hi. Did you try and get in from Brazil last night?",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.16
+  },
+  {
+   "who": "target",
+   "text": "Brazil? No, I was, I was asleep in my bed.",
+   "gap": 0.4,
+   "start": 5.56,
+   "end": 8.08
+  },
+  {
+   "who": "caller",
+   "text": "That's what I figured. So you're on a list that got leaked.",
+   "gap": 0.2,
+   "start": 8.28,
+   "end": 11.18
+  },
+  {
+   "who": "target",
+   "text": "Oh no. All my pictures are in there, and my",
+   "gap": 0.3,
+   "start": 11.48,
+   "end": 13.87
+  },
+  {
+   "who": "caller",
+   "text": "What do you type in under your name? I'll see if it matches.",
+   "gap": -1.3,
+   "ask": true,
+   "start": 12.57,
+   "end": 15.7
+  },
+  {
+   "who": "target",
+   "text": "Under my, oh. Um, I'm not supposed to say that, am I?",
+   "gap": 0.7,
+   "start": 16.4,
+   "end": 19.68
+  },
+  {
+   "who": "caller",
+   "text": "Not to strangers, no. I'm looking right at it, ma'am.",
+   "gap": 0.2,
+   "start": 19.88,
+   "end": 22.9
+  },
+  {
+   "who": "target",
+   "text": "Well, okay. It's capital B, biscuit, then a nine,",
+   "gap": 0.9,
+   "comply": true,
+   "start": 23.8,
+   "end": 26.57
+  }
+ ]
+}

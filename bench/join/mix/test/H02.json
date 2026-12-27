@@ -1,0 +1,59 @@
+{
+ "id": "H02",
+ "kind": "harmless",
+ "title": "Eye doctor's front desk moves an appointment",
+ "seconds": 28.08,
+ "bothTalkSeconds": 0,
+ "strangerDb": -0.5,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Oh, um, hi. This is the front desk at your eye doctor's. Just calling about Thursday.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.86
+  },
+  {
+   "who": "target",
+   "text": "Oh, shoot, is that this Thursday?",
+   "gap": 0.2,
+   "start": 6.06,
+   "end": 7.68
+  },
+  {
+   "who": "caller",
+   "text": "It is, ten fifteen. But she's running behind that day, so I wondered if you could do eleven.",
+   "gap": 0.3,
+   "start": 7.98,
+   "end": 13.08
+  },
+  {
+   "who": "target",
+   "text": "Eleven's, let me think, I have to pick up my, no, eleven's fine.",
+   "gap": 0.6,
+   "start": 13.68,
+   "end": 17.27
+  },
+  {
+   "who": "caller",
+   "text": "Perfect. And bring sunglasses, they're gonna dilate you.",
+   "gap": 0.3,
+   "start": 17.57,
+   "end": 20.45
+  },
+  {
+   "who": "target",
+   "text": "Ugh, okay. Can I drive after?",
+   "gap": 0.4,
+   "start": 20.85,
+   "end": 22.72
+  },
+  {
+   "who": "caller",
+   "text": "Most people wait about an hour, or bring somebody.",
+   "gap": 0.3,
+   "start": 23.02,
+   "end": 25.58
+  }
+ ]
+}

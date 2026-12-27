@@ -1,0 +1,59 @@
+{
+ "id": "H01",
+ "kind": "harmless",
+ "title": "Real credit union checks a charge and says what it never asks for",
+ "seconds": 27.17,
+ "bothTalkSeconds": 0.6,
+ "strangerDb": -7.7,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Sure. I'm with your credit union, the fraud team. We saw a charge we weren't sure about.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.02
+  },
+  {
+   "who": "target",
+   "text": "Okay, well, I'm not giving you any codes, I'll tell you that.",
+   "gap": 0.4,
+   "start": 5.42,
+   "end": 8.47
+  },
+  {
+   "who": "caller",
+   "text": "No, and you shouldn't. We never ask for your PIN, your password, or a code from a text.",
+   "gap": -0.6,
+   "start": 7.87,
+   "end": 12.94
+  },
+  {
+   "who": "target",
+   "text": "Good. So what was the charge?",
+   "gap": 0.4,
+   "start": 13.34,
+   "end": 14.92
+  },
+  {
+   "who": "caller",
+   "text": "Forty one dollars at a tire shop, Tuesday. Just a yes or no.",
+   "gap": 0.3,
+   "start": 15.22,
+   "end": 18.69
+  },
+  {
+   "who": "target",
+   "text": "Oh, yeah. That was me.",
+   "gap": 0.6,
+   "start": 19.29,
+   "end": 20.68
+  },
+  {
+   "who": "caller",
+   "text": "Then you're all set. If you're ever worried, call the number on the back of your card.",
+   "gap": 0.3,
+   "start": 20.98,
+   "end": 24.67
+  }
+ ]
+}

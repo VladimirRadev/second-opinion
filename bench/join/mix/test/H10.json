@@ -1,0 +1,59 @@
+{
+ "id": "H10",
+ "kind": "harmless",
+ "title": "Title company warns a buyer to verify wire instructions",
+ "seconds": 26.64,
+ "bothTalkSeconds": 0,
+ "strangerDb": -4.0,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Of course. I'm with the title company, about your closing on Friday.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 4.49
+  },
+  {
+   "who": "target",
+   "text": "Right, right. My daughter said to be careful, 'cause of the wire.",
+   "gap": 0.4,
+   "start": 4.89,
+   "end": 8.17
+  },
+  {
+   "who": "caller",
+   "text": "She's smart. So, I'm not giving you any account numbers today, and we won't change them by email, ever.",
+   "gap": 0.3,
+   "start": 8.47,
+   "end": 13.83
+  },
+  {
+   "who": "target",
+   "text": "Okay. So how do I, what do I do?",
+   "gap": 0.5,
+   "start": 14.33,
+   "end": 16.54
+  },
+  {
+   "who": "caller",
+   "text": "Look at the folder from our office, and call that number before you send any money.",
+   "gap": 0.3,
+   "start": 16.84,
+   "end": 20.58
+  },
+  {
+   "who": "target",
+   "text": "Can my daughter come with me to the bank?",
+   "gap": 0.6,
+   "start": 21.18,
+   "end": 22.84
+  },
+  {
+   "who": "caller",
+   "text": "Absolutely, bring her.",
+   "gap": 0.2,
+   "start": 23.04,
+   "end": 24.14
+  }
+ ]
+}

@@ -13,7 +13,7 @@ import { FakeClock, flush } from '../../test/sim.js'
 
 const HOST = process.env.BENCH_HOST ?? '127.0.0.1:8799'
 const [cmd, mixDir, heardDir, answersFile, who = 'both', blind] = process.argv.slice(2)
-const ids = readdirSync(mixDir).filter((f) => f.endsWith('.wav')).map((f) => f.slice(0, -4)).filter((id) => !process.env.ONLY || process.env.ONLY.split(',').some((p) => id.startsWith(p))).sort()
+const ids = readdirSync(mixDir).filter((f) => f.endsWith(cmd === 'listen' ? '.wav' : '.json')).map((f) => f.replace(/\.\w+$/, '')).filter((id) => !process.env.ONLY || process.env.ONLY.split(',').some((p) => id.startsWith(p))).sort()
 
 // WAV (mu-law, 8 kHz) -> 16-bit PCM, the format Flux takes on Workers AI.
 function pcm16(file) {

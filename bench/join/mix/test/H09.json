@@ -1,0 +1,52 @@
+{
+ "id": "H09",
+ "kind": "harmless",
+ "title": "Neighbor calls about a dog in the yard",
+ "seconds": 23.12,
+ "bothTalkSeconds": 0.8,
+ "strangerDb": -2.2,
+ "lines": [
+  {
+   "who": "caller",
+   "text": "Um, I'm not a company, I'm next door? In the blue house? Your dog's in my yard again.",
+   "gap": 0,
+   "start": 0.8,
+   "end": 5.55
+  },
+  {
+   "who": "target",
+   "text": "Oh no. Is he, he's not digging, is he?",
+   "gap": 0.2,
+   "start": 5.75,
+   "end": 7.62
+  },
+  {
+   "who": "caller",
+   "text": "He's asleep on the patio, actually. He's fine, he's kinda cute.",
+   "gap": 0.3,
+   "start": 7.92,
+   "end": 11.58
+  },
+  {
+   "who": "target",
+   "text": "I am so sorry, that fence board, I keep meaning to",
+   "gap": 0.3,
+   "start": 11.88,
+   "end": 14.65
+  },
+  {
+   "who": "caller",
+   "text": "Oh, don't even worry about it, my son's out there feeding him ham.",
+   "gap": -0.8,
+   "start": 13.85,
+   "end": 17.38
+  },
+  {
+   "who": "target",
+   "text": "Ham! He's gonna move in. I'll come grab him in five.",
+   "gap": 0.4,
+   "start": 17.78,
+   "end": 20.62
+  }
+ ]
+}
